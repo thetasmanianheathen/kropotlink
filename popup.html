@@ -1,11 +1,66 @@
 <!DOCTYPE html>
 <html lang="en-AU">
-	<head>
-		<meta charset="UTF-8">
-		<title>Kropotlink — Tracking is theft.</title>
-	</head>
-	<body>
-		<h1>Kropotlink</h1>
-		<p>From each according to their URL, to each according to their destination.</p>
-	</body>
+    <head>
+        <meta charset="UTF-8">
+        <title>Kropotlink — Tracking is theft.</title>
+        <link rel="stylesheet" href="pamphlet.css">
+    </head>
+
+    <body class="popup">
+
+        <header class="masthead">
+            <img
+                class="portrait"
+                src="artwork/icons/portrait.png"
+                alt="Peter Kropotkin"
+            >
+
+            <h1>Kropotlink</h1>
+
+            <p class="motto">
+                From each according to their URL,<br>
+                to each according to their destination.
+            </p>
+        </header>
+
+        <main>
+
+            <section class="direct-action">
+                <h2>Link Cleaning</h2>
+
+                <fieldset disabled>
+                    <legend>Automatically clean hyperlinks on</legend>
+
+                    <label>
+                        <input type="radio" name="scope"
+                               value="custom" checked>
+                        Custom sites
+                    </label>
+
+                    <label>
+                        <input type="radio" name="scope"
+                               value="all">
+                        All sites
+                    </label>
+                </fieldset>
+            </section>
+
+            <section class="tools">
+                <button type="button" disabled>
+                    The People's Bibliography
+                </button>
+
+                <button type="button" disabled>
+                    Privacy Review
+                </button>
+            </section>
+
+        </main>
+
+        <footer>
+            <p>Interface preview</p>
+            <p>Kropotlink v1.0 · GNU GPLv3</p>
+        </footer>
+
+    </body>
 </html>
