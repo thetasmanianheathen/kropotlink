@@ -5,6 +5,7 @@ const allSites = {
 const controls = document.querySelector(".direct-action fieldset");
 const siteControls = document.getElementById("site-controls");
 const addSite = document.getElementById("add-current-site");
+const manageSites = document.getElementById("manage-sites");
 const siteStatus = document.getElementById("site-status");
 
 let sitePermission = null;
@@ -22,7 +23,7 @@ async function getCurrentSite() {
     // Leave browser settings and restricted pages alone.
     if (!["http:", "https:"].includes(url.protocol)) return null;
     if (url.hostname === "chromewebstore.google.com") return null;
-    if (url.hostname.includes("*")) return null;
+    if (url.hostname.includes("*") || /%2a/i.test(url.hostname)) return null;
 
     // We only need the origin -- where they went on the site
     // is none of our business.
@@ -100,5 +101,19 @@ controls.addEventListener("change", (event) => {
 addSite.addEventListener("click", () => {
     if (sitePermission) changeAccess(sitePermission, true);
 });
+
+manageSites.addEventListener("click", async () => {
+    try {
+        await chrome.tabs.create({
+            url: chrome.runtime.getURL("sites.html")
+        });
+
+    } catch (error) {
+        siteStatus.textContent = "Could not open site management.";
+        console.error(error);
+    }
+});
+
+manageSites.disabled = false;
 
 showCurrentScope();

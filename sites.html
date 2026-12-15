@@ -1,0 +1,80 @@
+<!DOCTYPE html>
+<html lang="en-AU">
+    <head>
+        <meta charset="UTF-8">
+        <title>Kropotlink — Manage sites</title>
+        <link rel="stylesheet" href="pamphlet.css">
+        <script src="free-association.js" defer></script>
+    </head>
+
+    <body class="sites-page">
+
+        <header class="masthead">
+            <img
+                class="portrait"
+                src="artwork/icons/portrait.png"
+                alt="Peter Kropotkin"
+            >
+
+            <h1>Kropotlink</h1>
+
+            <p class="motto">
+                From each according to their URL,
+                to each according to their destination.
+            </p>
+        </header>
+
+        <main>
+
+            <section class="site-manager">
+
+                <h2>Manage sites</h2>
+
+                <p>
+                    Choose which websites Kropotlink
+                    has permission to operate on.
+                </p>
+
+                <form id="add-site-form">
+                    <label for="site-address">
+                        Website address
+                    </label>
+
+                    <input
+                        type="text"
+                        id="site-address"
+                        placeholder="example.com"
+                        autocomplete="off"
+                        spellcheck="false"
+                        required
+                    >
+
+                    <button type="submit" disabled>
+                        Add site
+                    </button>
+                </form>
+
+                <div id="site-status" role="status"></div>
+
+            </section>
+
+            <section class="authorised-sites">
+
+                <h2>Authorised sites</h2>
+
+                <ul id="site-list"></ul>
+
+                <button id="remove-all" type="button" disabled>
+                    Revoke all permissions
+                </button>
+
+            </section>
+
+        </main>
+
+        <footer>
+            <p>Kropotlink v1.0 · GNU GPLv3</p>
+        </footer>
+
+    </body>
+</html>
