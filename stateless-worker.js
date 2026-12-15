@@ -1,0 +1,1 @@
+console.log("Workers of the web, initialise!");
