@@ -1,58 +1,104 @@
-// Kropotlink — Self-determination
-// Manage the user's choice of website access.
-
 const allSites = {
-    origins: [
-        "https://*/*",
-        "http://*/*"
-    ]
+    origins: ["https://*/*", "http://*/*"]
 };
 
 const controls = document.querySelector(".direct-action fieldset");
+const siteControls = document.getElementById("site-controls");
+const addSite = document.getElementById("add-current-site");
+const siteStatus = document.getElementById("site-status");
 
-// Check existing website permissions.
+let sitePermission = null;
 
-async function showCurrentScope() {
+async function getCurrentSite() {
+    const [tab] = await chrome.tabs.query({
+        active: true,
+        currentWindow: true
+    });
+
+    if (!tab?.url) return null;
+
+    const url = new URL(tab.url);
+
+    // Leave browser settings and restricted pages alone.
+    if (!["http:", "https:"].includes(url.protocol)) return null;
+    if (url.hostname === "chromewebstore.google.com") return null;
+    if (url.hostname.includes("*")) return null;
+
+    // We only need the origin -- where they went on the site
+    // is none of our business.
+    return url.origin;
+}
+
+async function showCurrentScope(message = "") {
     controls.disabled = true;
+    addSite.disabled = true;
+    sitePermission = null;
+    siteStatus.textContent = message;
 
     try {
-        const hasAllSites = await chrome.permissions.contains(allSites);
+        const hasAll = await chrome.permissions.contains(allSites);
+        const scope = hasAll ? "all" : "custom";
 
-        const scope = hasAllSites ? "all" : "custom";
+        controls.querySelector(`input[value="${scope}"]`).checked = true;
+        siteControls.hidden = hasAll;
 
-        controls.querySelector(
-            `input[name="scope"][value="${scope}"]`
-        ).checked = true;
+        const site = hasAll ? null : await getCurrentSite();
+
+        if (site) {
+            sitePermission = { origins: [`${site}/*`] };
+
+            const added = await chrome.permissions.contains(sitePermission);
+
+            addSite.disabled = added;
+            siteStatus.textContent = message || (added ? `Added: ${site}` : site);
+
+        } else if (!hasAll) {
+            siteStatus.textContent = message || "Open a regular website to add it.";
+        }
 
         controls.disabled = false;
 
     } catch (error) {
-        console.error("Unable to check website permissions:", error);
+        siteStatus.textContent = "Could not check website access.";
+        console.error(error);
     }
 }
 
-// Respond when the user changes their selection.
-
-controls.addEventListener("change", async (event) => {
-
-    if (event.target.name !== "scope") return;
-
+async function changeAccess(permission, grant) {
     controls.disabled = true;
+    addSite.disabled = true;
+
+    let message = "";
 
     try {
-        if (event.target.value === "all") {
-            await chrome.permissions.request(allSites);
+        if (grant) {
+            const allowed = await chrome.permissions.request(permission);
+
+            if (!allowed) message = "Permission declined.";
+
         } else {
-            await chrome.permissions.remove(allSites);
+            const removed = await chrome.permissions.remove(permission);
+
+            if (!removed) message = "Could not remove access.";
         }
 
     } catch (error) {
-        console.error("Unable to change website permissions:", error);
+        message = "Could not change website access.";
+        console.error(error);
     }
 
-    await showCurrentScope();
+    // They might have clicked deny -- check what we actually got.
+    await showCurrentScope(message);
+}
+
+controls.addEventListener("change", (event) => {
+    if (event.target.name !== "scope") return;
+
+    changeAccess(allSites, event.target.value === "all");
 });
 
-// Initialise the popup.
+addSite.addEventListener("click", () => {
+    if (sitePermission) changeAccess(sitePermission, true);
+});
 
 showCurrentScope();

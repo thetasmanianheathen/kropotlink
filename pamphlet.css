@@ -46,7 +46,7 @@ body {
 
 .popup {
     width: 380px;
-    padding: 18px 22px;
+    padding: 14px 22px;
 }
 
 /* Masthead */
@@ -55,14 +55,14 @@ body {
     text-align: center;
     border-top: 5px solid var(--red);
     border-bottom: 2px solid var(--red);
-    padding: 14px 0;
+    padding: 10px 0;
 }
 
 .portrait {
     display: block;
-    width: 104px;
-    height: 104px;
-    margin: 0 auto 8px;
+    width: 96px;
+    height: 96px;
+    margin: 0 auto 6px;
     object-fit: contain;
 }
 
@@ -71,23 +71,25 @@ h1 {
     font-size: 32px;
     font-weight: 700;
     letter-spacing: 4px;
+    line-height: 1.1;
     text-transform: uppercase;
 }
 
 .motto {
-    margin: 8px 0 0;
+    margin: 6px 0 0;
     font-size: 16px;
+    line-height: 1.2;
     color: var(--faded-cream);
 }
 
-/* Direct Action */
+/* Link cleaning */
 
 .direct-action {
-    margin: 18px 0;
+    margin: 14px 0;
 }
 
 h2 {
-    margin: 0 0 12px;
+    margin: 0 0 8px;
     font-size: 20px;
     text-align: center;
     text-transform: uppercase;
@@ -101,14 +103,14 @@ fieldset {
 }
 
 legend {
-    margin-bottom: 8px;
+    margin-bottom: 4px;
 }
 
 label {
     display: flex;
     align-items: center;
     gap: 10px;
-    padding: 5px 0;
+    padding: 3px 0;
     font-size: 18px;
 }
 
@@ -117,20 +119,14 @@ input[type="radio"] {
     height: 16px;
     margin: 0;
     accent-color: var(--red);
+    cursor: pointer;
 }
 
-/* Buttons */
-
-.tools {
-    display: grid;
-    gap: 8px;
-    border-top: 1px solid var(--faded-cream);
-    padding-top: 16px;
-}
+/* General buttons */
 
 button {
     width: 100%;
-    padding: 9px;
+    padding: 8px;
     border: 1px solid var(--cream);
     background: var(--charcoal);
     color: var(--cream);
@@ -154,11 +150,52 @@ button:disabled {
     cursor: default;
 }
 
+/* Custom website controls */
+
+#site-controls:not([hidden]) {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 8px;
+    margin-top: 10px;
+}
+
+#site-controls button {
+    padding: 7px 4px;
+    font-size: 16px;
+    font-weight: 400;
+    border-color: var(--faded-cream);
+}
+
+#site-controls button:hover:not(:disabled) {
+    background: var(--red);
+    border-color: var(--red);
+    color: white;
+}
+
+/* Website permission feedback */
+
+#site-status:not(:empty) {
+    margin-top: 8px;
+    color: var(--faded-cream);
+    font-size: 14px;
+    text-align: center;
+    overflow-wrap: anywhere;
+}
+
+/* Main tools */
+
+.tools {
+    display: grid;
+    gap: 8px;
+    border-top: 1px solid var(--faded-cream);
+    padding-top: 12px;
+}
+
 /* Footer */
 
 footer {
-    margin-top: 18px;
-    padding-top: 12px;
+    margin-top: 12px;
+    padding-top: 8px;
     border-top: 2px solid var(--red);
     text-align: center;
     color: var(--faded-cream);
@@ -166,5 +203,5 @@ footer {
 }
 
 footer p {
-    margin: 4px 0;
+    margin: 3px 0;
 }
