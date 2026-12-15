@@ -1,7 +1,23 @@
+importScripts("conscientious-objection.js");
+
 console.log("Workers of the web, initialise!");
 
 const scriptId = "direct-action";
 const filter = { ids: [scriptId] };
+const storageReady = restrictStorage();
+
+async function restrictStorage() {
+    try {
+        await chrome.storage.local.setAccessLevel({
+            accessLevel: "TRUSTED_CONTEXTS"
+        });
+
+        return true;
+    } catch (error) {
+        console.error("Could not restrict local storage:", error);
+        return false;
+    }
+}
 
 function isWebsite(site) {
     if (site === "https://*/*" || site === "http://*/*") return true;
@@ -10,8 +26,21 @@ function isWebsite(site) {
     return /^https?:\/\/[^/*%]+\/\*$/.test(site);
 }
 
+async function getSettings() {
+    if (!(await storageReady)) {
+        throw new Error("Local storage access was not restricted.");
+    }
+
+    const [{ origins = [] }, exemptSites] = await Promise.all([
+        chrome.permissions.getAll(),
+        getExemptSites()
+    ]);
+
+    return { origins, exemptSites };
+}
+
 async function syncSites() {
-    const { origins = [] } = await chrome.permissions.getAll();
+    const { origins, exemptSites } = await getSettings();
     const matches = origins.filter(isWebsite);
 
     const [registered] = await chrome.scripting.getRegisteredContentScripts(filter);
@@ -23,9 +52,15 @@ async function syncSites() {
         return;
     }
 
+    // Keep the scripts off exempt pages when they load.
+    const excludeMatches = exemptSites
+        .filter(host => isExempt(host, origins, exemptSites))
+        .map(host => `*://${host}/*`);
+
     const script = {
         id: scriptId,
         matches,
+        excludeMatches,
         js: ["expropriation.js", "direct-action.js"],
         runAt: "document_idle",
         persistAcrossSessions: true
@@ -47,20 +82,23 @@ function updateSites() {
     });
 }
 
-// The browser tells us which site asked -- only reply with yes or no.
+// Already open pages need to check again when settings change.
+async function canClean(origin) {
+    const site = `${origin}/*`;
+    if (!isWebsite(site)) return false;
+
+    const { hostname } = new URL(origin);
+    const { origins, exemptSites } = await getSettings();
+
+    if (isExempt(hostname, origins, exemptSites)) return false;
+
+    return chrome.permissions.contains({ origins: [site] });
+}
+
 chrome.runtime.onMessage.addListener((message, sender, reply) => {
     if (message !== "can-clean") return;
 
-    const site = `${sender.origin}/*`;
-
-    if (!isWebsite(site)) {
-        reply(false);
-        return;
-    }
-
-    chrome.permissions.contains({ origins: [site] })
-        .then(reply, () => reply(false));
-
+    canClean(sender.origin).then(reply, () => reply(false));
     return true;
 });
 
@@ -84,3 +122,11 @@ chrome.runtime.onInstalled.addListener(updateSites);
 chrome.runtime.onStartup.addListener(updateSites);
 chrome.permissions.onAdded.addListener(accessChanged);
 chrome.permissions.onRemoved.addListener(accessChanged);
+
+chrome.storage.onChanged.addListener((changes, area) => {
+    if (area !== "local") return;
+
+    if (Object.keys(changes).some(key => key.startsWith(exemptionPrefix))) {
+        accessChanged();
+    }
+});
