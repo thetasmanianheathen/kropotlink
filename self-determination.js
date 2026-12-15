@@ -23,6 +23,8 @@ function showButtons(...buttons) {
         button.hidden = !buttons.includes(button);
     }
 
+    // Keep the visual order and the keyboard order together.
+    siteControls.append(...buttons);
     siteControls.hidden = buttons.length === 0;
 }
 
@@ -48,6 +50,7 @@ async function getCurrentSite() {
 async function showCurrentScope(message = "") {
     setBusy(true);
     showButtons();
+    currentSite = null;
     siteStatus.textContent = message;
 
     try {
@@ -56,12 +59,14 @@ async function showCurrentScope(message = "") {
 
         controls.querySelector(`input[value="${scope}"]`).checked = true;
 
-        currentSite = await getCurrentSite();
+        manageSites.textContent = hasAll ? "Manage exemptions" : "Manage sites";
+        exemption.textContent = "Exempt this site";
 
-        if (!hasAll) {
-            showButtons(addSite, manageSites);
-            addSite.disabled = true;
-        }
+        const action = hasAll ? exemption : addSite;
+        action.disabled = true;
+        showButtons(action, manageSites);
+
+        currentSite = await getCurrentSite();
 
         if (!currentSite) {
             siteStatus.textContent = message || "Open a regular website.";
@@ -75,11 +80,9 @@ async function showCurrentScope(message = "") {
 
             currentSite.exempt = sites.includes(hostname);
 
-            exemption.textContent = currentSite.exempt
-                ? "Resume cleaning"
-                : "Exempt this website";
+            if (currentSite.exempt) exemption.textContent = "Resume cleaning";
 
-            showButtons(exemption);
+            exemption.disabled = false;
 
             siteStatus.textContent = message ||
                 (currentSite.exempt ? `${hostname} is exempt.` : hostname);

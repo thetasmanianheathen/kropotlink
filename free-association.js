@@ -1,3 +1,6 @@
+const managerTitle = document.getElementById("manager-title");
+const description = document.getElementById("manager-description");
+const listTitle = document.getElementById("list-title");
 const form = document.getElementById("add-site-form");
 const address = document.getElementById("site-address");
 const addButton = form.querySelector("button");
@@ -6,8 +9,11 @@ const siteStatus = document.getElementById("site-status");
 const removeAll = document.getElementById("remove-all");
 
 let sites = [];
+let exemptions = false;
+let revision = 0;
+let saving = false;
 
-function getOrigin(input) {
+function getSite(input) {
     const value = input.trim();
 
     if (!value || /\s/.test(value)) return null;
@@ -23,11 +29,31 @@ function getOrigin(input) {
         if (url.hostname.includes("*") || /%2a/i.test(url.hostname)) return null;
         if (url.hostname === "chromewebstore.google.com") return null;
 
-        return `${url.origin}/*`;
+        return exemptions ? url.hostname : `${url.origin}/*`;
 
     } catch {
         return null;
     }
+}
+
+function updateLabels() {
+    managerTitle.textContent = exemptions ? "Manage exemptions" : "Manage sites";
+    document.title = `Kropotlink — ${managerTitle.textContent}`;
+
+    description.textContent = exemptions
+        ? "Skip cleaning on these exact hostnames. Website access stays enabled."
+        : "Choose which websites Kropotlink can access.";
+
+    addButton.textContent = exemptions ? "Add exemption" : "Add site";
+    listTitle.textContent = exemptions ? "Exempt websites" : "Authorised sites";
+    removeAll.textContent = exemptions ? "Remove all exemptions" : "Revoke all site permissions";
+}
+
+function setBusy(busy) {
+    address.disabled = busy;
+    addButton.disabled = busy;
+    siteList.inert = busy;
+    removeAll.disabled = busy || sites.length === 0;
 }
 
 function createSiteRow(site) {
@@ -35,15 +61,17 @@ function createSiteRow(site) {
     const name = document.createElement("span");
     const button = document.createElement("button");
 
-    name.textContent = new URL(site).origin;
+    name.textContent = exemptions ? site : new URL(site).origin;
 
     button.type = "button";
-    button.textContent = "Revoke";
-    button.setAttribute("aria-label", `Revoke access to ${name.textContent}`);
+    button.textContent = exemptions ? "Remove" : "Revoke";
 
-    button.addEventListener("click", () => {
-        revokeAccess([site]);
-    });
+    const label = exemptions
+        ? `Remove exemption for ${site}`
+        : `Revoke access to ${name.textContent}`;
+
+    button.setAttribute("aria-label", label);
+    button.addEventListener("click", () => removeSites([site]));
 
     row.append(name, button);
 
@@ -51,69 +79,83 @@ function createSiteRow(site) {
 }
 
 async function loadSites() {
+    if (saving) return;
+
+    const check = ++revision;
+    setBusy(true);
+
     try {
-        const permissions = await chrome.permissions.getAll();
-        const origins = permissions.origins || [];
+        const { origins = [] } = await chrome.permissions.getAll();
 
-        // Blanket permissions don't belong in the individual site list.
-        const allSites = origins.some(site =>
-            site === "<all_urls>" || site.includes("://*/")
-        );
+        const allSites = origins.includes("https://*/*") &&
+                         origins.includes("http://*/*");
 
-        sites = origins
-            .filter(site => /^https?:\/\/[^/*]+\/\*$/.test(site))
-            .sort();
+        const list = allSites
+            ? await getExemptSites()
+            : origins.filter(site => /^https?:\/\/[^/*%]+\/\*$/.test(site)).sort();
 
-        siteList.replaceChildren();
+        // The popup may have changed the mode while we were waiting.
+        if (check !== revision) return;
 
-        address.disabled = allSites;
-        addButton.disabled = allSites;
-        removeAll.disabled = allSites || sites.length === 0;
-
-        if (allSites) {
-            const row = document.createElement("li");
-            row.textContent = "Switch to Custom sites to manage individual permissions.";
-            siteList.append(row);
-            return;
+        if (allSites !== exemptions) {
+            address.value = "";
+            siteStatus.textContent = "";
         }
+
+        exemptions = allSites;
+        sites = list;
+
+        updateLabels();
+        siteList.replaceChildren();
 
         if (sites.length === 0) {
             const row = document.createElement("li");
-            row.textContent = "No websites have been authorised.";
+
+            row.textContent = exemptions
+                ? "No websites are exempt."
+                : "No websites have been authorised.";
+
             siteList.append(row);
-            return;
         }
 
         for (const site of sites) {
             siteList.append(createSiteRow(site));
         }
 
+        setBusy(false);
+
     } catch (error) {
-        siteStatus.textContent = "Could not retrieve website permissions.";
+        if (check !== revision) return;
+
+        siteList.replaceChildren();
+        siteStatus.textContent = "Could not load websites. Reload this page to retry.";
         console.error(error);
     }
 }
 
-async function revokeAccess(origins) {
+async function saveChange(action) {
+    if (addButton.disabled) return;
+
+    saving = true;
+    setBusy(true);
+
     try {
-        const removed = await chrome.permissions.remove({ origins });
-
-        siteStatus.textContent = removed
-            ? "Website access revoked."
-            : "Could not revoke website access.";
-
-        await loadSites();
+        siteStatus.textContent = await action();
 
     } catch (error) {
-        siteStatus.textContent = "Could not revoke website access.";
+        siteStatus.textContent = "Could not save the change.";
         console.error(error);
+
+    } finally {
+        saving = false;
+        await loadSites();
     }
 }
 
-form.addEventListener("submit", async (event) => {
+form.addEventListener("submit", event => {
     event.preventDefault();
 
-    const site = getOrigin(address.value);
+    const site = getSite(address.value);
 
     if (!site) {
         siteStatus.textContent = "Please enter a valid website address.";
@@ -121,42 +163,72 @@ form.addEventListener("submit", async (event) => {
     }
 
     if (sites.includes(site)) {
-        siteStatus.textContent = "This website is already authorised.";
+        siteStatus.textContent = exemptions
+            ? "This website is already exempt."
+            : "This website is already authorised.";
+
         return;
     }
 
-    try {
-        const granted = await chrome.permissions.request({
-            origins: [site]
-        });
+    saveChange(async () => {
+        if (exemptions) {
+            await addExemption(site);
 
-        if (granted) {
-            siteStatus.textContent = "Website added.";
-            address.value = "";
         } else {
-            siteStatus.textContent = "Permission declined.";
+            const granted = await chrome.permissions.request({
+                origins: [site]
+            });
+
+            if (!granted) return "Permission declined.";
         }
 
-        await loadSites();
+        address.value = "";
 
-    } catch (error) {
-        siteStatus.textContent = "Could not add this website.";
-        console.error(error);
-    }
+        return exemptions ? "Exemption added." : "Website added.";
+    });
 });
+
+function removeSites(selected) {
+    saveChange(async () => {
+        if (exemptions) {
+            // Leave the rest of local storage alone.
+            await chrome.storage.local.remove(selected.map(exemptionKey));
+
+            return selected.length === 1
+                ? "Exemption removed."
+                : "Exemptions removed.";
+        }
+
+        const removed = await chrome.permissions.remove({
+            origins: selected
+        });
+
+        return removed
+            ? "Website access revoked."
+            : "Could not revoke website access.";
+    });
+}
 
 removeAll.addEventListener("click", () => {
     if (!sites.length) return;
 
     // Collective disassociation requires a little more consideration.
-    const confirmed = window.confirm(
-        "Revoke access to all authorised websites?"
-    );
+    const question = exemptions
+        ? "Remove all exemptions and resume cleaning on these websites?"
+        : "Revoke access to all authorised websites?";
 
-    if (confirmed) revokeAccess(sites);
+    if (window.confirm(question)) removeSites(sites);
 });
 
 chrome.permissions.onAdded.addListener(loadSites);
 chrome.permissions.onRemoved.addListener(loadSites);
+
+chrome.storage.onChanged.addListener((changes, area) => {
+    if (area !== "local") return;
+
+    if (Object.keys(changes).some(key => key.startsWith(exemptionPrefix))) {
+        loadSites();
+    }
+});
 
 loadSites();

@@ -4,6 +4,7 @@
         <meta charset="UTF-8">
         <title>Kropotlink — Manage sites</title>
         <link rel="stylesheet" href="pamphlet.css">
+        <script src="conscientious-objection.js" defer></script>
         <script src="free-association.js" defer></script>
     </head>
 
@@ -26,13 +27,12 @@
 
         <main>
 
-            <section class="site-manager">
+            <section class="site-manager" aria-labelledby="manager-title">
 
-                <h2>Manage sites</h2>
+                <h2 id="manager-title">Manage sites</h2>
 
-                <p>
-                    Choose which websites Kropotlink
-                    has permission to operate on.
+                <p id="manager-description">
+                    Choose which websites Kropotlink can access.
                 </p>
 
                 <form id="add-site-form">
@@ -58,14 +58,14 @@
 
             </section>
 
-            <section class="authorised-sites">
+            <section class="authorised-sites" aria-labelledby="list-title">
 
-                <h2>Authorised sites</h2>
+                <h2 id="list-title">Authorised sites</h2>
 
                 <ul id="site-list"></ul>
 
                 <button id="remove-all" type="button" disabled>
-                    Revoke all permissions
+                    Revoke all site permissions
                 </button>
 
             </section>

@@ -343,10 +343,8 @@ footer p {
     }
 }
 
-/* Website exemptions */
-
-#toggle-exemption {
-    grid-column: 1 / -1;
+#site-controls button:disabled {
+    opacity: 0.6;
 }
 
 /* Compact popup layout */
