@@ -342,3 +342,51 @@ footer p {
         width: 100%;
     }
 }
+
+/* Website exemptions */
+
+#toggle-exemption {
+    grid-column: 1 / -1;
+}
+
+/* Compact popup layout */
+
+.popup {
+    padding-block: 10px;
+    line-height: 1.2;
+}
+
+.popup .masthead {
+    padding-block: 8px;
+}
+
+.popup .direct-action {
+    margin-block: 10px;
+}
+
+#site-controls button:enabled {
+    font-weight: 700;
+    border-color: var(--cream);
+}
+
+.popup .tools {
+    gap: 6px;
+    padding-top: 8px;
+}
+
+.popup .tools button {
+    padding: 5px 8px;
+    font-size: 16px;
+}
+
+.popup .tools button:disabled {
+    background: transparent;
+    color: var(--faded-cream);
+    border-color: var(--faded-cream);
+    font-weight: 400;
+}
+
+.popup footer {
+    margin-top: 8px;
+    padding-top: 6px;
+}

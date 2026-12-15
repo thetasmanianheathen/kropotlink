@@ -4,6 +4,7 @@
         <meta charset="UTF-8">
         <title>Kropotlink — Tracking is theft.</title>
         <link rel="stylesheet" href="pamphlet.css">
+        <script src="conscientious-objection.js" defer></script>
         <script src="self-determination.js" defer></script>
     </head>
 
@@ -29,7 +30,7 @@
             <section class="direct-action">
                 <h2>Link Cleaning</h2>
 
-                <fieldset disabled>
+                <fieldset id="scope" disabled>
                     <legend>Automatically clean hyperlinks on</legend>
 
                     <label>
@@ -45,7 +46,7 @@
                     </label>
                 </fieldset>
 
-                <div id="site-controls">
+                <fieldset id="site-controls" aria-label="Website actions" hidden>
                     <button type="button" id="add-current-site" disabled>
                         Add current site
                     </button>
@@ -53,7 +54,20 @@
                     <button type="button" id="manage-sites" disabled>
                         Manage sites
                     </button>
-                </div>
+
+                    <button type="button" id="toggle-exemption" hidden
+                            aria-describedby="site-status">
+                        Exempt this website
+                    </button>
+
+                    <button type="button" id="reload-now" hidden>
+                        Reload now
+                    </button>
+
+                    <button type="button" id="reload-later" hidden>
+                        Later
+                    </button>
+                </fieldset>
 
                 <div id="site-status" role="status"></div>
             </section>

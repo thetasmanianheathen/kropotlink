@@ -2,13 +2,29 @@ const allSites = {
     origins: ["https://*/*", "http://*/*"]
 };
 
-const controls = document.querySelector(".direct-action fieldset");
+const controls = document.getElementById("scope");
 const siteControls = document.getElementById("site-controls");
 const addSite = document.getElementById("add-current-site");
 const manageSites = document.getElementById("manage-sites");
+const exemption = document.getElementById("toggle-exemption");
+const reloadNow = document.getElementById("reload-now");
+const later = document.getElementById("reload-later");
 const siteStatus = document.getElementById("site-status");
 
-let sitePermission = null;
+let currentSite = null;
+
+function setBusy(busy) {
+    controls.disabled = busy;
+    siteControls.disabled = busy;
+}
+
+function showButtons(...buttons) {
+    for (const button of siteControls.querySelectorAll("button")) {
+        button.hidden = !buttons.includes(button);
+    }
+
+    siteControls.hidden = buttons.length === 0;
+}
 
 async function getCurrentSite() {
     const [tab] = await chrome.tabs.query({
@@ -16,7 +32,7 @@ async function getCurrentSite() {
         currentWindow: true
     });
 
-    if (!tab?.url) return null;
+    if (!tab?.url || !Number.isInteger(tab.id) || tab.id < 0) return null;
 
     const url = new URL(tab.url);
 
@@ -25,15 +41,13 @@ async function getCurrentSite() {
     if (url.hostname === "chromewebstore.google.com") return null;
     if (url.hostname.includes("*") || /%2a/i.test(url.hostname)) return null;
 
-    // We only need the origin -- where they went on the site
-    // is none of our business.
-    return url.origin;
+    // Where they went on the site is none of our business.
+    return { tabId: tab.id, origin: url.origin, hostname: url.hostname };
 }
 
 async function showCurrentScope(message = "") {
-    controls.disabled = true;
-    addSite.disabled = true;
-    sitePermission = null;
+    setBusy(true);
+    showButtons();
     siteStatus.textContent = message;
 
     try {
@@ -41,46 +55,64 @@ async function showCurrentScope(message = "") {
         const scope = hasAll ? "all" : "custom";
 
         controls.querySelector(`input[value="${scope}"]`).checked = true;
-        siteControls.hidden = hasAll;
 
-        const site = hasAll ? null : await getCurrentSite();
+        currentSite = await getCurrentSite();
 
-        if (site) {
-            sitePermission = { origins: [`${site}/*`] };
-
-            const added = await chrome.permissions.contains(sitePermission);
-
-            addSite.disabled = added;
-            siteStatus.textContent = message || (added ? `Added: ${site}` : site);
-
-        } else if (!hasAll) {
-            siteStatus.textContent = message || "Open a regular website to add it.";
+        if (!hasAll) {
+            showButtons(addSite, manageSites);
+            addSite.disabled = true;
         }
 
-        controls.disabled = false;
+        if (!currentSite) {
+            siteStatus.textContent = message || "Open a regular website.";
+            return;
+        }
+
+        const { hostname, origin } = currentSite;
+
+        if (hasAll) {
+            const sites = await getExemptSites();
+
+            currentSite.exempt = sites.includes(hostname);
+
+            exemption.textContent = currentSite.exempt
+                ? "Resume cleaning"
+                : "Exempt this website";
+
+            showButtons(exemption);
+
+            siteStatus.textContent = message ||
+                (currentSite.exempt ? `${hostname} is exempt.` : hostname);
+
+        } else {
+            const added = await chrome.permissions.contains({
+                origins: [`${origin}/*`]
+            });
+
+            addSite.disabled = added;
+            siteStatus.textContent = message || (added ? `Added: ${origin}` : origin);
+        }
 
     } catch (error) {
         siteStatus.textContent = "Could not check website access.";
         console.error(error);
+
+    } finally {
+        setBusy(false);
     }
 }
 
 async function changeAccess(permission, grant) {
-    controls.disabled = true;
-    addSite.disabled = true;
-
+    setBusy(true);
     let message = "";
 
     try {
-        if (grant) {
-            const allowed = await chrome.permissions.request(permission);
+        const changed = grant
+            ? await chrome.permissions.request(permission)
+            : await chrome.permissions.remove(permission);
 
-            if (!allowed) message = "Permission declined.";
-
-        } else {
-            const removed = await chrome.permissions.remove(permission);
-
-            if (!removed) message = "Could not remove access.";
+        if (!changed) {
+            message = grant ? "Permission declined." : "Could not remove access.";
         }
 
     } catch (error) {
@@ -88,9 +120,78 @@ async function changeAccess(permission, grant) {
         console.error(error);
     }
 
-    // They might have clicked deny -- check what we actually got.
     await showCurrentScope(message);
 }
+
+async function stillCurrent() {
+    const tab = await getCurrentSite();
+
+    if (!tab || !currentSite) return false;
+    if (tab.tabId !== currentSite.tabId || tab.origin !== currentSite.origin) return false;
+
+    return chrome.permissions.contains(allSites);
+}
+
+exemption.addEventListener("click", async () => {
+    setBusy(true);
+
+    try {
+        if (!(await stillCurrent())) return showCurrentScope();
+
+        const { hostname, exempt } = currentSite;
+
+        if (exempt) {
+            await removeExemption(hostname);
+        } else {
+            await addExemption(hostname);
+        }
+
+        currentSite.exempt = !exempt;
+
+        siteStatus.textContent = currentSite.exempt
+            ? `${hostname} is exempt. Reload to refresh the links.`
+            : `Cleaning enabled for ${hostname}. Reload to apply.`;
+
+        showButtons(reloadNow, later);
+        setBusy(false);
+
+    } catch (error) {
+        console.error(error);
+        await showCurrentScope("Could not change the exemption.");
+    }
+});
+
+later.addEventListener("click", () => showCurrentScope());
+
+reloadNow.addEventListener("click", async () => {
+    setBusy(true);
+
+    try {
+        if (!(await stillCurrent())) return showCurrentScope();
+
+        // The worker may still be updating the exemption list.
+        const [script] = await chrome.scripting.getRegisteredContentScripts({
+            ids: ["direct-action"]
+        });
+
+        const pattern = `*://${currentSite.hostname}/*`;
+        const excluded = (script?.excludeMatches || []).includes(pattern);
+
+        if (!script || excluded !== currentSite.exempt) {
+            siteStatus.textContent = "Still applying the change. Try again shortly.";
+            setBusy(false);
+            return;
+        }
+
+        await chrome.tabs.reload(currentSite.tabId);
+        window.close();
+
+    } catch (error) {
+        console.error(error);
+        siteStatus.textContent = "Could not reload this page.";
+        setBusy(false);
+    }
+});
 
 controls.addEventListener("change", (event) => {
     if (event.target.name !== "scope") return;
@@ -99,7 +200,7 @@ controls.addEventListener("change", (event) => {
 });
 
 addSite.addEventListener("click", () => {
-    if (sitePermission) changeAccess(sitePermission, true);
+    if (currentSite) changeAccess({ origins: [`${currentSite.origin}/*`] }, true);
 });
 
 manageSites.addEventListener("click", async () => {
