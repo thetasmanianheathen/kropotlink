@@ -1,0 +1,35 @@
+{
+	"manifest_version": 3,
+	"name": "Kropotlink",
+	"version": "1.0",
+	"description": "An open-source extension that strips tracking parameters. From each according to their URL, to each according to their destination.",
+	"icons": {
+		"16": "artwork/icons/16.png",
+		"32": "artwork/icons/32.png",
+		"48": "artwork/icons/48.png",
+		"128": "artwork/icons/128.png" 
+	},
+	"action": {
+		"default_title": "Kropotlink — Tracking is theft.",
+		"default_popup": "popup.html",
+		"default_icon": {
+			"16": "artwork/icons/16.png",
+			"32": "artwork/icons/32.png",
+			"48": "artwork/icons/48.png",
+			"128": "artwork/icons/128.png"
+		}
+	},
+	"permissions": [
+		"declarativeNetRequestWithHostAccess",
+		"scripting"
+	],
+	"optional_host_permissions": [
+		"https://*/*",
+        "http://*/*"
+    ],
+	"background": {
+		"service_worker": "stateless-worker.js"
+	}
+}
+
+			
