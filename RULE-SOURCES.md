@@ -10,17 +10,25 @@ This document records the projects I've looked at, what I've learnt from them an
 
 ## Current position
 
-Kropotlink currently removes five tracking parameters.
-
-- `utm_source`
-- `utm_medium`
-- `utm_campaign`
-- `utm_content`
-- `utm_term`
-
-These are defined in [expropriation.js](expropriation.js).
+The bundled rules live in [blocklist.txt](lists/blocklist.txt) and [exceptions.txt](lists/exceptions.txt). A matching exception takes precedence.
 
 No third-party rule lists have been imported into Kropotlink at this stage.
+
+## Click identifiers
+
+It's one thing to know that someone clicked on an advert. It's quite another to send a reference to that particular click along with a link I've copied and sent to somebody else.
+
+I started with three parameters documented by the companies that use them.
+
+| Parameter | What it does | Source |
+| --- | --- | --- |
+| `gclid` | Identifies a Google Ads click when auto-tagging is enabled. | [Google Ads](https://support.google.com/google-ads/answer/1752125?hl=en) |
+| `msclkid` | Lets Microsoft Advertising attribute a later conversion to an ad click. | [Microsoft Advertising](https://learn.microsoft.com/en-us/advertising/guides/uet-conversion-api-integration) |
+| `fbclid` | Lets Meta match activity on a destination website to a click. | [Meta](https://developers.facebook.com/documentation/ads-commerce/conversions-api/parameters/fbp-and-fbc) |
+
+The same three names appear in [Brave's query filter](https://github.com/brave/adblock-lists/blob/master/brave-lists/query-filter.json). I checked [AdGuard's exceptions](https://github.com/AdguardTeam/AdguardFilters/blob/master/TrackParamFilter/sections/allowlist.txt) as well. Some of those exceptions protect entire URLs. I haven't established that removing these parameters is safe on every site.
+
+Kropotlink matches the whole parameter name, ignoring case. The [cleaner tests](expropriation.test.js) check that, for example, removing `gclid` leaves `gclid_note` alone. They also check that a download URL containing `signature` survives intact.
 
 ## Neat URL
 

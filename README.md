@@ -14,13 +14,13 @@ Things definitely escalated from there.
 
 ## What does it do?
 
-Suppose I send you the following link.
+Suppose I send you the following link in a web chat where you've enabled Kropotlink.
 
 ```text
 https://example.org/history?utm_source=chatgpt.com&keep=42#chapter1
 ```
 
-Kropotlink cleans it up.
+Kropotlink rewrites the hyperlink on the page.
 
 ```text
 https://example.org/history?keep=42#chapter1
@@ -28,7 +28,14 @@ https://example.org/history?keep=42#chapter1
 
 The tracking parameter is removed, the useful information is retained and you still arrive at chapter one.
 
-The current build recognises `utm_source`, `utm_medium`, `utm_campaign`, `utm_content` and `utm_term`. It also checks hyperlinks added after a page has loaded and leaves recognised signed URLs alone.
+The [bundled blocklist](lists/blocklist.txt) currently covers eight parameters.
+
+- Five campaign parameters — `utm_source`, `utm_medium`, `utm_campaign`, `utm_content` and `utm_term`.
+- Three click identifiers — `gclid` (Google Ads), `msclkid` (Microsoft Advertising) and `fbclid` (Meta).
+
+Kropotlink also checks hyperlinks added after a page has loaded and leaves recognised signed URLs alone.
+
+Links opened directly from desktop applications and URLs typed into the address bar are still on the [roadmap](#roadmap).
 
 Kropotlink is being developed for Brave (primarily) and Chrome.
 
@@ -75,6 +82,14 @@ Exemptions can be managed individually or removed altogether.
 
 Exempting a website leaves the browser's website access permissions in place.
 
+### What about exceptions?
+
+Exempting a website stops Kropotlink cleaning links on that site. An [exception](lists/exceptions.txt) tells Kropotlink to keep a particular parameter based on where the link goes.
+
+For example, `utm_source@example.org` would keep `utm_source` on links to `example.org`, wherever you found them. Other tracking parameters could still be removed from the same link.
+
+That example is commented out. There are currently no active exceptions in the bundled list.
+
 ## Privacy
 
 Kropotlink processes URLs locally.
@@ -96,6 +111,7 @@ The general idea is that each JavaScript filename should have some connection to
 | `stateless-worker.js` | A service worker with no permanent state of its own. |
 | `self-determination.js` | Allows you to decide where Kropotlink operates. |
 | `free-association.js` | Manages the websites you choose to associate with or exclude. |
+| `the-commons.js` | Applies the shared rules and gives exceptions the last word. |
 | `expropriation.js` | Removes tracking parameters from URLs. |
 | `direct-action.js` | Acts directly upon hyperlinks within a webpage. |
 | `conscientious-objection.js` | Handles permanent exemptions from link cleaning. |
@@ -110,8 +126,7 @@ Whether a strike that requires authorisation is actually a strike remains an ope
 
 - Cleaning incoming URLs opened from external applications, including AI assistants.
 - Cleaning URLs entered directly into the address bar.
-- Bundled tracking parameter lists.
-- Bundled exception lists.
+- Expanding and testing the bundled blocklist and exceptions.
 - User-defined blocklists and exception lists.
 - Importing and exporting lists.
 - Further compatibility testing in Brave and Chrome.

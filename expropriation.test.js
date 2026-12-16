@@ -108,3 +108,18 @@ test("Protect signed downloads from custom rules", () => {
 
     assert.equal(cleanUrl(url, rules), url);
 });
+
+for (const name of ["gclid", "msclkid", "fbclid"]) {
+    test(`Remove ${name} and preserve similar parameter names`, () => {
+        const url = `https://example.org/search?q=Peter%20Kropotkin&${name}=abc&${name}_note=keep#results`;
+        const expected = `https://example.org/search?q=Peter%20Kropotkin&${name}_note=keep#results`;
+
+        assert.equal(cleanUrl(url, bundledRules), expected);
+    });
+
+    test(`Leave ${name} alone on a signed download`, () => {
+        const url = `https://example.org/book.pdf?${name}=abc&signature=demo`;
+
+        assert.equal(cleanUrl(url, bundledRules), url);
+    });
+}
