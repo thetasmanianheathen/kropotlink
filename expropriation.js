@@ -1,14 +1,19 @@
 // Tracking has no worth.
 
-const trackingParameters = new Set([
-    "utm_source",
-    "utm_medium",
-    "utm_campaign",
-    "utm_content",
-    "utm_term"
-]);
+const defaultBlocklist = `
+utm_source
+utm_medium
+utm_campaign
+utm_content
+utm_term
+`;
 
-function cleanUrl(address, rules) {
+// Brave and Chrome load the-commons.js first. Node loads it here.
+const defaultRules = typeof module === "undefined"
+    ? createRules(defaultBlocklist, "")
+    : require("./the-commons.js").createRules(defaultBlocklist, "");
+
+function cleanUrl(address, rules = defaultRules) {
     if (typeof address !== "string") return address;
 
     let url;
@@ -49,10 +54,7 @@ function cleanUrl(address, rules) {
             return address;
         }
 
-        const remove = rules?.shouldRemove(name, url.hostname)
-            ?? trackingParameters.has(name);
-
-        if (!remove) {
+        if (!rules.shouldRemove(name, url.hostname)) {
             keep.push(parameter);
         }
     }

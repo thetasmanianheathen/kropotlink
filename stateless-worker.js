@@ -61,7 +61,7 @@ async function syncSites() {
         id: scriptId,
         matches,
         excludeMatches,
-        js: ["expropriation.js", "direct-action.js"],
+        js: ["the-commons.js", "expropriation.js", "direct-action.js"],
         runAt: "document_idle",
         persistAcrossSessions: true
     };
