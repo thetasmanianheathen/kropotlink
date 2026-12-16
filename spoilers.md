@@ -1,15 +1,15 @@
 # Spoilers
 
-If you've come here looking for help with a broken hyperlink, you're about to learn considerably more about Peter Kropotkin than you bargained for.
+If you've come here looking for help with a broken hyperlink, you're about to learn considerably more than you bargained for.
 
 The seasonal artwork and dialogue are working in a separate preview. They're planned for v1.0. Loading the extension directly from this repository won't reveal them just yet.
+
+These are just some nerdy easter eggs I've left for anyone who gets this far.
 
 <details>
 <summary>Give me a hint.</summary>
 
-There are two verses at the bottom of the [README](README.md).
-
-If you can only see one, have a look at the raw Markdown. Read the first letter of each line of the other verse, from top to bottom.
+There are verses at the bottom of the [README](README.md).
 
 </details>
 
@@ -21,9 +21,18 @@ If you can only see one, have a look at the raw Markdown. Read the first letter 
 
 Bread.
 
-From 19 to 25 December, Kropotkin puts on a red hat and distributes the proceeds of [*The Conquest of Bread*](https://www.gutenberg.org/ebooks/23428).
+From 19 to 25 December, Kropotkin puts on a red hat and distributes the proceeds of [*The Conquest of Bread*](https://en.wikipedia.org/wiki/The_Conquest_of_Bread).
+
+</details>
+
+<details>
+<summary>Would you like to know more?</summary>
 
 There is, however, one day during that week on which he has agreed to share the job.
+
+Have a look at the raw Markdown. Read the first letter of each line of the other verse, from top to bottom.
+
+This is not an easy one.
 
 </details>
 
@@ -41,7 +50,7 @@ There is, however, one day during that week on which he has agreed to share the 
 
 The six initials give you **WODNAS**, the middle word in the runes beneath the wanderer. [Lisbeth Imer and Krister Vasshus](https://pure.kb.dk/ws/portalfiles/portal/116783216/Imer_og_Vasshus_2023.pdf#page=18) read the name as *Wōd[a]nas*. The final *s* does much the same job as the apostrophe and *s* in *Odin's*.
 
-The cairn is deliberately unnamed. The verse is ours. The bit about the expensive drink comes from [*Gylfaginning*, chapter XV](https://en.wikisource.org/wiki/The_Prose_Edda_%281916_translation_by_Arthur_Gilchrist_Brodeur%29/Gylfaginning).
+The cairn is deliberately unnamed, but it's a reference to places like Sí an Bhrú (Newgrange). The verse is mine. The bit about the expensive drink comes from [*Gylfaginning*, chapter XV](https://en.wikisource.org/wiki/The_Prose_Edda_%281916_translation_by_Arthur_Gilchrist_Brodeur%29/Gylfaginning).
 
 Under one of the roots of the ash tree Yggdrasill lies Mímir's well. To drink from it, the wanderer pledged an eye.
 
@@ -66,9 +75,9 @@ Count the eyes before the ravens turn.
 
 Click the wanderer **five times**.
 
-[Huginn and Muninn](https://historiska.se/en/explore-history/history-hub/odin-leader-of-the-gods/) are usually known in English as Thought and Memory.
+[Huginn and Muninn](https://en.wikipedia.org/wiki/Huginn_and_Muninn) are sometimes known in English as Thought and Memory. This isn't entirely true, nor is it entirely false.
 
-I thought I'd give them something to argue about.
+Anyway, I thought I'd give them something to argue about.
 
 > **Thought**<br>
 > Who built [Thebes](https://en.wikipedia.org/wiki/Thebes,_Greece) of the seven gates?
