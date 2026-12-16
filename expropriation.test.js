@@ -123,3 +123,32 @@ for (const name of ["gclid", "msclkid", "fbclid"]) {
         assert.equal(cleanUrl(url, bundledRules), url);
     });
 }
+
+test("Remove si from a YouTube link and keep the video and playlist", () => {
+    const url = "https://www.youtube.com/watch?v=Kropotlink1&si=abc&list=PLdemo&index=3";
+    const expected = "https://www.youtube.com/watch?v=Kropotlink1&list=PLdemo&index=3";
+
+    assert.equal(cleanUrl(url, bundledRules), expected);
+});
+
+test("Remove si from a short YouTube link and keep the start time", () => {
+    const url = "https://youtu.be/Kropotlink1?si=abc&t=90#chapter1";
+    const expected = "https://youtu.be/Kropotlink1?t=90#chapter1";
+
+    assert.equal(cleanUrl(url, bundledRules), expected);
+});
+
+for (const host of ["music.youtube.com", "youtube.com", "www.youtube.com.example.org", "example.org"]) {
+    test(`Keep si on ${host} while removing utm_source`, () => {
+        const url = `https://${host}/watch?v=Kropotlink1&si=abc&utm_source=test`;
+        const expected = `https://${host}/watch?v=Kropotlink1&si=abc`;
+
+        assert.equal(cleanUrl(url, bundledRules), expected);
+    });
+}
+
+test("Leave a signed YouTube link alone", () => {
+    const url = "https://www.youtube.com/watch?v=Kropotlink1&si=abc&signature=demo";
+
+    assert.equal(cleanUrl(url, bundledRules), url);
+});

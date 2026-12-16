@@ -12,3 +12,7 @@ utm_term
 gclid
 msclkid
 fbclid
+
+# YouTube share links
+si@www.youtube.com
+si@youtu.be

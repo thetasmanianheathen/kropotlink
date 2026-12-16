@@ -30,6 +30,27 @@ The same three names appear in [Brave's query filter](https://github.com/brave/a
 
 Kropotlink matches the whole parameter name, ignoring case. The [cleaner tests](expropriation.test.js) check that, for example, removing `gclid` leaves `gclid_note` alone. They also check that a download URL containing `signature` survives intact.
 
+## YouTube share links
+
+If I send you a link to a lecture and the bit I want you to hear is an hour in, I'd rather you didn't have to sit through the first hour to find it.
+
+[Google explains where to find the video ID](https://developers.google.com/google-ads/api/docs/account-management/linking-youtube) in both the long and short forms of a YouTube link. [YouTube lets you choose a starting time](https://support.google.com/youtube/answer/57741?hl=en) when you share a video. I've yet to find an explanation from YouTube of exactly what `si` contains.
+
+[Brave's query filter](https://github.com/brave/adblock-lists/blob/e09dd572a031dbd3fe508e41d4d97e88e1431eae/brave-lists/query-filter.json#L103-L113) lists `si` for `youtu.be`, `youtube.com` and its subdomains. [AdGuard's rules](https://github.com/AdguardTeam/AdguardFilters/blob/17795d0a56e154e5c630252d90c3ba2b3dfa8747/TrackParamFilter/sections/specific.txt#L790-L794) cover `youtu.be`, YouTube Shorts and some channel links.
+
+For now I've limited Kropotlink to two rules in the [bundled blocklist](lists/blocklist.txt).
+
+- `si@www.youtube.com`
+- `si@youtu.be`
+
+These apply to every path on those two exact hostnames, including `/watch` on `www.youtube.com`. A link to `music.youtube.com` or even plain `youtube.com` keeps its `si` parameter.
+
+That last distinction matters. A [Shorts link reported to uBlock Origin](https://github.com/uBlockOrigin/uAssets/issues/30157#issuecomment-3394225990) uses `youtube.com/shorts/` without the `www`. I'd like to test that form before adding a third rule.
+
+The [automated tests](expropriation.test.js) also check that a signed link survives intact and that a hostname such as `www.youtube.com.example.org` doesn't fool the cleaner.
+
+I checked four links in Brave. The video ID, playlist, playlist position, start time and fragment all survived. On `music.youtube.com` and `example.org`, Kropotlink removed `utm_source` and left `si` alone. I checked the resulting URLs. Playback and sharing still need testing.
+
 ## Neat URL
 
 **Author:** Geoffrey De Belie and contributors
@@ -163,4 +184,4 @@ None to date.
 
 ---
 
-Last reviewed 16 December 2026.
+Last reviewed 17 December 2026.
