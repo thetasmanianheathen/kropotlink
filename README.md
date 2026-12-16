@@ -40,11 +40,6 @@ I wanted to learn how to write a browser extension, had a few ideas of my own an
 
 As you've probably noticed, I've stamped a bit of my own personality on this project -- and why not? Fork it and make your own version if you like.
 
-Regardless, I'll use it and my girlfriend will definitely use it and love the little Kropotkin in her browser. I suspect she will be less interested in what it does and why.
-That probably won't save her from being told about it though.
-
-So that's two users already! -- let's GO!
-
 ## Installation
 
 Kropotlink is currently under development.
