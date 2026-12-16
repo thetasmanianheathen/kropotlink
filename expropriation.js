@@ -8,7 +8,7 @@ const trackingParameters = new Set([
     "utm_term"
 ]);
 
-function cleanUrl(address) {
+function cleanUrl(address, rules) {
     if (typeof address !== "string") return address;
 
     let url;
@@ -49,7 +49,10 @@ function cleanUrl(address) {
             return address;
         }
 
-        if (!trackingParameters.has(name)) {
+        const remove = rules?.shouldRemove(name, url.hostname)
+            ?? trackingParameters.has(name);
+
+        if (!remove) {
             keep.push(parameter);
         }
     }
