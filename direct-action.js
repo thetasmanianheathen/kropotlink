@@ -2,6 +2,7 @@
     const links = "a[href], area[href]";
     let revision = 0;
     let pageCheck;
+    let rules;
 
     function cleanLink(link) {
         const href = link.getAttribute("href");
@@ -12,7 +13,7 @@
         const original = link.href;
         if (typeof original !== "string") return;
 
-        const cleaned = cleanUrl(original);
+        const cleaned = cleanUrl(original, rules);
 
         if (cleaned !== original) link.href = cleaned;
     }
@@ -56,19 +57,23 @@
         stopCleaning();
         const check = revision;
 
-        let allowed;
+        let lists;
         try {
             // Let the worker decide on a new page before checking it again.
             if (message === "can-clean") await pageCheck;
             if (check !== revision) return;
 
-            allowed = await chrome.runtime.sendMessage(message);
+            lists = await chrome.runtime.sendMessage(message);
         } catch {
             return;
         }
 
         // An old yes shouldn't override a more recent no.
-        if (check !== revision || allowed !== true) return;
+        if (check !== revision) return;
+        if (typeof lists?.blocklist !== "string" ||
+            typeof lists?.exceptions !== "string") return;
+
+        rules = createRules(lists.blocklist, lists.exceptions);
 
         scan(document);
 

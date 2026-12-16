@@ -19,6 +19,26 @@ async function restrictStorage() {
     }
 }
 
+async function readList(filename) {
+    const url = chrome.runtime.getURL(`lists/${filename}`);
+    const response = await fetch(url);
+
+    if (!response.ok) {
+        throw new Error(`Could not read ${filename} (${response.status})`);
+    }
+
+    return response.text();
+}
+
+async function loadBundledLists() {
+    const [blocklist, exceptions] = await Promise.all([
+        readList("blocklist.txt"),
+        readList("exceptions.txt")
+    ]);
+
+    return { blocklist, exceptions };
+}
+
 function isWebsite(site) {
     if (site === "https://*/*" || site === "http://*/*") return true;
 
@@ -153,6 +173,23 @@ async function canClean(sender, message) {
     return chrome.permissions.contains({ origins: [site] });
 }
 
+let listRequest;
+
+async function listsForPage(sender, message) {
+    if (!(await canClean(sender, message))) return false;
+
+    // Tabs can share the same request, even while the files are loading.
+    if (!listRequest) {
+        listRequest = loadBundledLists().catch(error => {
+            listRequest = undefined;
+            console.error("Could not load bundled lists:", error);
+            return false;
+        });
+    }
+
+    return listRequest;
+}
+
 chrome.runtime.onMessage.addListener((message, sender, reply) => {
     if (message === "strike-target") {
         reply(getStrikeTarget(sender));
@@ -185,7 +222,7 @@ chrome.runtime.onMessage.addListener((message, sender, reply) => {
     if (message !== "can-clean" && message !== "page-restored" &&
         message?.type !== "page-loaded") return;
 
-    canClean(sender, message).then(reply, () => reply(false));
+    listsForPage(sender, message).then(reply, () => reply(false));
     return true;
 });
 

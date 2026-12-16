@@ -1,0 +1,8 @@
+# Kropotlink -- Default exceptions
+# The following parameters have successfully unionised.
+
+# Preserve specified parameters on particular websites.
+# Exceptions take precedence over blocklist rules.
+
+# Example
+# utm_source@example.org

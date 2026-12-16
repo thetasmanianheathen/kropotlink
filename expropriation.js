@@ -1,20 +1,8 @@
 // Tracking has no worth.
 
-const defaultBlocklist = `
-utm_source
-utm_medium
-utm_campaign
-utm_content
-utm_term
-`;
-
-// Brave and Chrome load the-commons.js first. Node loads it here.
-const defaultRules = typeof module === "undefined"
-    ? createRules(defaultBlocklist, "")
-    : require("./the-commons.js").createRules(defaultBlocklist, "");
-
-function cleanUrl(address, rules = defaultRules) {
+function cleanUrl(address, rules) {
     if (typeof address !== "string") return address;
+    if (typeof rules?.shouldRemove !== "function") return address;
 
     let url;
 

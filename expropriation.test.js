@@ -1,57 +1,79 @@
 const { test } = require("node:test");
 const assert = require("node:assert/strict");
+const { readFileSync } = require("node:fs");
+const { join } = require("node:path");
 
 const { cleanUrl } = require("./expropriation.js");
 const { createRules } = require("./the-commons.js");
 
-test("Remove tracking parameters", () => {
+const bundledRules = createRules(
+    readFileSync(join(__dirname, "lists", "blocklist.txt"), "utf8"),
+    readFileSync(join(__dirname, "lists", "exceptions.txt"), "utf8")
+);
+
+test("Remove tracking parameters using the bundled lists", () => {
     const url = "https://example.com/?keep=42&utm_source=chatgpt.com&utm_medium=link&utm_campaign=test&utm_content=example&utm_term=demo#chapter1";
 
-    assert.equal(cleanUrl(url), "https://example.com/?keep=42#chapter1");
+    assert.equal(cleanUrl(url, bundledRules), "https://example.com/?keep=42#chapter1");
 });
 
 test("Leave signed downloads alone", () => {
     const url = "https://example.com/download?utm_source=chatgpt.com&signature=demo";
 
-    assert.equal(cleanUrl(url), url);
+    assert.equal(cleanUrl(url, bundledRules), url);
 });
 
 test("Leave clean URLs alone", () => {
     const url = "https://example.com/articles/history";
 
-    assert.equal(cleanUrl(url), url);
+    assert.equal(cleanUrl(url, bundledRules), url);
 });
 
 test("Remove duplicate tracking parameters", () => {
     const url = "https://example.com/?utm_source=one&utm_source=two";
 
-    assert.equal(cleanUrl(url), "https://example.com/");
+    assert.equal(cleanUrl(url, bundledRules), "https://example.com/");
 });
 
 test("Recognise uppercase tracking parameters", () => {
     const url = "https://example.com/?UTM_SOURCE=chatgpt.com";
 
-    assert.equal(cleanUrl(url), "https://example.com/");
+    assert.equal(cleanUrl(url, bundledRules), "https://example.com/");
 });
 
 test("Preserve search terms and their encoding", () => {
     const url = "https://example.com/?q=Peter%20Kropotkin&utm_source=test";
 
-    assert.equal(cleanUrl(url), "https://example.com/?q=Peter%20Kropotkin");
+    assert.equal(cleanUrl(url, bundledRules), "https://example.com/?q=Peter%20Kropotkin");
 });
 
 test("Leave invalid URLs alone", () => {
     const url = "this is not a bloody URL";
 
-    assert.equal(cleanUrl(url), url);
+    assert.equal(cleanUrl(url, bundledRules), url);
 });
 
-test("Apply a custom blocklist without changing the defaults", () => {
+test("Leave the link alone when no rules are available", () => {
+    const url = "https://example.com/?utm_source=test&keep=42";
+
+    assert.equal(cleanUrl(url), url);
+    assert.equal(cleanUrl(url, null), url);
+    assert.equal(cleanUrl(url, {}), url);
+});
+
+test("Respect an empty blocklist", () => {
+    const rules = createRules("", "");
+    const url = "https://example.com/?utm_source=test&keep=42";
+
+    assert.equal(cleanUrl(url, rules), url);
+});
+
+test("Apply a custom blocklist without changing the bundled rules", () => {
     const rules = createRules("click_id", "");
     const url = "https://example.com/?click_id=123&keep=42";
 
     assert.equal(cleanUrl(url, rules), "https://example.com/?keep=42");
-    assert.equal(cleanUrl(url), url);
+    assert.equal(cleanUrl(url, bundledRules), url);
 });
 
 test("Apply rules to the exact destination hostname", () => {

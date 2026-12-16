@@ -1,0 +1,9 @@
+# Kropotlink -- Default blocklist
+# Tracking has no worth. Our data has value. Don't let them steal it.
+
+# Campaign tracking
+utm_source
+utm_medium
+utm_campaign
+utm_content
+utm_term
