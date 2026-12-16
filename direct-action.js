@@ -1,6 +1,7 @@
 (() => {
     const links = "a[href], area[href]";
     let revision = 0;
+    let pageCheck;
 
     function cleanLink(link) {
         const href = link.getAttribute("href");
@@ -51,13 +52,17 @@
         observer.disconnect();
     }
 
-    async function checkAccess() {
+    async function checkAccess(message = "can-clean") {
         stopCleaning();
         const check = revision;
 
         let allowed;
         try {
-            allowed = await chrome.runtime.sendMessage("can-clean");
+            // Let the worker decide on a new page before checking it again.
+            if (message === "can-clean") await pageCheck;
+            if (check !== revision) return;
+
+            allowed = await chrome.runtime.sendMessage(message);
         } catch {
             return;
         }
@@ -75,18 +80,85 @@
         });
     }
 
-    chrome.runtime.onMessage.addListener((message, sender, reply) => {
-        if (message !== "check-access") return;
+    async function getReloadTarget() {
+        const nav = window.navigation;
+        const key = nav?.currentEntry?.key;
 
-        checkAccess();
-        reply(true);
+        if (!key || document.hidden || typeof nav.reload !== "function") {
+            return null;
+        }
+
+        const page = await chrome.runtime.sendMessage("strike-target");
+
+        if (!page || nav.currentEntry?.key !== key) return null;
+
+        return { ...page, origin: location.origin, key };
+    }
+
+    async function cancelReload() {
+        try {
+            await chrome.runtime.sendMessage("reload-cancelled");
+        } catch {
+            // The worker also checks the 15-second limit.
+        }
+    }
+
+    function startReload(key) {
+        const nav = window.navigation;
+
+        if (!key || document.hidden || nav?.currentEntry?.key !== key) {
+            return false;
+        }
+
+        try {
+            const { committed, finished } = nav.reload();
+
+            // A full reload leaves this document behind.
+            // If it stays here, the site intercepted the reload or it failed.
+            Promise.race([committed, finished]).then(cancelReload, cancelReload);
+
+            return true;
+        } catch {
+            return false;
+        }
+    }
+
+    chrome.runtime.onMessage.addListener((message, sender, reply) => {
+        if (sender.id !== chrome.runtime.id) return;
+
+        if (message === "check-access") {
+            checkAccess();
+            reply(true);
+            return;
+        }
+
+        if (message === "strike-target" &&
+            sender.url === chrome.runtime.getURL("popup.html")) {
+            getReloadTarget().then(reply, () => reply(null));
+            return true;
+        }
+
+        if (message?.type === "start-reload" &&
+            sender.url === chrome.runtime.getURL("stateless-worker.js")) {
+            reply(startReload(message.key));
+        }
     });
 
-    window.addEventListener("pagehide", stopCleaning);
+    window.addEventListener("pagehide", event => {
+        if (event.isTrusted) stopCleaning();
+    });
 
     window.addEventListener("pageshow", event => {
-        if (event.persisted) checkAccess();
+        if (event.isTrusted && event.persisted) {
+            pageCheck = checkAccess("page-restored");
+        }
     });
 
-    checkAccess();
+    const [entry] = performance.getEntriesByType("navigation");
+
+    const navigation = entry?.type === "reload"
+        ? { type: "reload", key: window.navigation?.currentEntry?.key }
+        : null;
+
+    pageCheck = checkAccess({ type: "page-loaded", navigation });
 })();

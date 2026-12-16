@@ -1,4 +1,4 @@
-importScripts("conscientious-objection.js");
+importScripts("conscientious-objection.js", "general-strike.js");
 
 console.log("Workers of the web, initialise!");
 
@@ -82,23 +82,110 @@ function updateSites() {
     });
 }
 
-// Already open pages need to check again when settings change.
-async function canClean(origin) {
-    const site = `${origin}/*`;
-    if (!isWebsite(site)) return false;
+function hasAllSites(origins) {
+    return origins.includes("https://*/*") &&
+           origins.includes("http://*/*");
+}
 
-    const { hostname } = new URL(origin);
+// If a strike is authorised, is it even a strike?
+async function reloadOnce({ tabId, documentId, origin, key }) {
+    const { origins, exemptSites } = await getSettings();
+    if (!hasAllSites(origins)) return false;
+
+    const [tab] = await chrome.tabs.query({
+        active: true,
+        lastFocusedWindow: true
+    });
+
+    if (!tab?.url || tab.id !== tabId || tab.pendingUrl) return false;
+
+    const url = new URL(tab.url);
+
+    if (url.origin !== origin || !isWebsite(`${origin}/*`)) return false;
+    if (isExempt(url.hostname, origins, exemptSites)) return false;
+
+    const target = { tab, frameId: 0, documentId };
+    if (!requestStrike(target, key)) return false;
+
+    const request = pendingReloads.get(tabId);
+    const message = { type: "start-reload", key };
+
+    let started = false;
+
+    try {
+        // The tab might now contain a different page.
+        started = await chrome.tabs.sendMessage(tabId, message, { documentId });
+        return started === true;
+    } finally {
+        if (started !== true && pendingReloads.get(tabId) === request) {
+            cancelStrikeRequest(tabId);
+        }
+    }
+}
+
+async function canClean(sender, message) {
+    const site = `${sender.origin}/*`;
+    if (!sender.tab || sender.frameId !== 0 || !isWebsite(site)) return false;
+
+    const { hostname } = new URL(sender.origin);
     const { origins, exemptSites } = await getSettings();
 
-    if (isExempt(hostname, origins, exemptSites)) return false;
+    const allSites = hasAllSites(origins);
+    const exempt = isExempt(hostname, origins, exemptSites);
+    const restored = message === "page-restored";
+
+    // A routine access check must never use up a reload request.
+    if (message?.type === "page-loaded") {
+        if (!allSites || exempt) {
+            cancelStrikeRequest(sender.tab.id);
+        } else if (await confirmStrike(sender, message.navigation)) {
+            return false;
+        }
+    }
+
+    if (allSites || restored) {
+        const onStrike = await hasActiveStrike(sender, chrome.storage.session, { restored });
+        if (onStrike) return false;
+    }
+
+    if (exempt) return false;
 
     return chrome.permissions.contains({ origins: [site] });
 }
 
 chrome.runtime.onMessage.addListener((message, sender, reply) => {
-    if (message !== "can-clean") return;
+    if (message === "strike-target") {
+        reply(getStrikeTarget(sender));
+        return;
+    }
 
-    canClean(sender.origin).then(reply, () => reply(false));
+    if (message?.type === "reload-once") {
+        const popup = chrome.runtime.getURL("popup.html");
+
+        if (sender.id !== chrome.runtime.id || sender.url !== popup) {
+            reply(false);
+            return;
+        }
+
+        reloadOnce(message).then(reply, () => reply(false));
+        return true;
+    }
+
+    if (message === "reload-cancelled") {
+        const page = getStrikeTarget(sender);
+
+        if (page && pendingReloads.get(page.tabId)?.documentId === page.documentId) {
+            cancelStrikeRequest(page.tabId);
+        }
+
+        reply(true);
+        return;
+    }
+
+    if (message !== "can-clean" && message !== "page-restored" &&
+        message?.type !== "page-loaded") return;
+
+    canClean(sender, message).then(reply, () => reply(false));
     return true;
 });
 
@@ -122,6 +209,10 @@ chrome.runtime.onInstalled.addListener(updateSites);
 chrome.runtime.onStartup.addListener(updateSites);
 chrome.permissions.onAdded.addListener(accessChanged);
 chrome.permissions.onRemoved.addListener(accessChanged);
+
+chrome.tabs.onRemoved.addListener(tabId => {
+    endStrike(tabId).catch(console.error);
+});
 
 chrome.storage.onChanged.addListener((changes, area) => {
     if (area !== "local") return;

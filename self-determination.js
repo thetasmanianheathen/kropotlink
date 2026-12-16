@@ -7,11 +7,14 @@ const siteControls = document.getElementById("site-controls");
 const addSite = document.getElementById("add-current-site");
 const manageSites = document.getElementById("manage-sites");
 const exemption = document.getElementById("toggle-exemption");
+const reloadOnce = document.getElementById("reload-once");
+const alwaysExempt = document.getElementById("always-exempt");
 const reloadNow = document.getElementById("reload-now");
 const later = document.getElementById("reload-later");
 const siteStatus = document.getElementById("site-status");
 
 let currentSite = null;
+let reloadTarget = null;
 
 function setBusy(busy) {
     controls.disabled = busy;
@@ -34,7 +37,9 @@ async function getCurrentSite() {
         currentWindow: true
     });
 
-    if (!tab?.url || !Number.isInteger(tab.id) || tab.id < 0) return null;
+    if (!tab?.url || tab.pendingUrl || !Number.isInteger(tab.id) || tab.id < 0) {
+        return null;
+    }
 
     const url = new URL(tab.url);
 
@@ -51,6 +56,7 @@ async function showCurrentScope(message = "") {
     setBusy(true);
     showButtons();
     currentSite = null;
+    reloadTarget = null;
     siteStatus.textContent = message;
 
     try {
@@ -127,42 +133,135 @@ async function changeAccess(permission, grant) {
 }
 
 async function stillCurrent() {
+    if (!currentSite || !(await chrome.permissions.contains(allSites))) return false;
+
+    const sites = await getExemptSites();
+
+    if (sites.includes(currentSite.hostname) !== currentSite.exempt) return false;
+
     const tab = await getCurrentSite();
 
-    if (!tab || !currentSite) return false;
-    if (tab.tabId !== currentSite.tabId || tab.origin !== currentSite.origin) return false;
-
-    return chrome.permissions.contains(allSites);
+    return tab?.tabId === currentSite.tabId && tab.origin === currentSite.origin;
 }
 
-exemption.addEventListener("click", async () => {
+async function getReloadTarget(site) {
+    try {
+        const target = await chrome.tabs.sendMessage(
+            site.tabId, "strike-target", { frameId: 0 }
+        );
+
+        if (target?.tabId !== site.tabId || target.origin !== site.origin) {
+            return null;
+        }
+
+        const { documentId, key } = target;
+
+        if (typeof documentId !== "string" || !documentId.trim()) return null;
+        if (typeof key !== "string" || !key.trim()) return null;
+
+        return { documentId, key };
+
+    } catch {
+        // The tab may have been open before Kropotlink was enabled.
+        return null;
+    }
+}
+
+async function chooseExemption() {
     setBusy(true);
 
     try {
         if (!(await stillCurrent())) return showCurrentScope();
 
-        const { hostname, exempt } = currentSite;
+        // Remember the page they chose, even if the tab moves on.
+        reloadTarget = await getReloadTarget(currentSite);
+        reloadOnce.disabled = !reloadTarget;
 
-        if (exempt) {
-            await removeExemption(hostname);
-        } else {
-            await addExemption(hostname);
+        showButtons(reloadOnce, alwaysExempt);
+
+        siteStatus.textContent = reloadTarget
+            ? `Skip cleaning on ${currentSite.hostname} once or always?`
+            : `Reload once unavailable. Refresh ${currentSite.hostname} and try again.`;
+
+        setBusy(false);
+
+        if (reloadTarget) reloadOnce.focus();
+
+    } catch (error) {
+        console.error(error);
+        await showCurrentScope("Could not check this website.");
+    }
+}
+
+reloadOnce.addEventListener("click", async () => {
+    if (!reloadTarget || siteControls.disabled) return;
+
+    setBusy(true);
+
+    try {
+        if (!(await stillCurrent())) return showCurrentScope();
+
+        const started = await chrome.runtime.sendMessage({
+            type: "reload-once",
+            tabId: currentSite.tabId,
+            origin: currentSite.origin,
+            documentId: reloadTarget.documentId,
+            key: reloadTarget.key
+        });
+
+        if (started === true) {
+            window.close();
+            return;
         }
 
-        currentSite.exempt = !exempt;
+        await showCurrentScope("Could not start the reload. Try again.");
 
-        siteStatus.textContent = currentSite.exempt
+    } catch (error) {
+        console.error(error);
+        await showCurrentScope("Could not contact the worker.");
+    }
+});
+
+async function changeExemption(exempt) {
+    setBusy(true);
+
+    try {
+        if (!(await stillCurrent())) return showCurrentScope();
+
+        const { hostname } = currentSite;
+
+        if (exempt) {
+            await addExemption(hostname);
+        } else {
+            await removeExemption(hostname);
+        }
+
+        currentSite.exempt = exempt;
+        reloadTarget = null;
+
+        siteStatus.textContent = exempt
             ? `${hostname} is exempt. Reload to refresh the links.`
             : `Cleaning enabled for ${hostname}. Reload to apply.`;
 
         showButtons(reloadNow, later);
         setBusy(false);
+        later.focus();
 
     } catch (error) {
         console.error(error);
         await showCurrentScope("Could not change the exemption.");
     }
+}
+
+exemption.addEventListener("click", () => {
+    if (currentSite?.exempt) {
+        changeExemption(false);
+    } else {
+        chooseExemption();
+    }
 });
+
+alwaysExempt.addEventListener("click", () => changeExemption(true));
 
 later.addEventListener("click", () => showCurrentScope());
 
