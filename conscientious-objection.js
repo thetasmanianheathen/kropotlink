@@ -1,3 +1,4 @@
+// Exemptions are no longer the exclusive preserve of the ruling class.
 const exemptionPrefix = "exempt:";
 
 function isExempt(hostname, origins, exemptSites) {
