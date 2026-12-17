@@ -38,18 +38,25 @@ If I send you a link to a lecture and the bit I want you to hear is an hour in, 
 
 [Brave's query filter](https://github.com/brave/adblock-lists/blob/e09dd572a031dbd3fe508e41d4d97e88e1431eae/brave-lists/query-filter.json#L103-L113) lists `si` for `youtu.be`, `youtube.com` and its subdomains. [AdGuard's rules](https://github.com/AdguardTeam/AdguardFilters/blob/17795d0a56e154e5c630252d90c3ba2b3dfa8747/TrackParamFilter/sections/specific.txt#L790-L794) cover `youtu.be`, YouTube Shorts and some channel links.
 
-For now I've limited Kropotlink to two rules in the [bundled blocklist](lists/blocklist.txt).
+Kropotlink currently has three YouTube rules in the [bundled blocklist](lists/blocklist.txt).
 
 - `si@www.youtube.com`
+- `si@youtube.com`
 - `si@youtu.be`
 
-These apply to every path on those two exact hostnames, including `/watch` on `www.youtube.com`. A link to `music.youtube.com` or even plain `youtube.com` keeps its `si` parameter.
+These apply to every path on those three exact hostnames. Links to `music.youtube.com` and `m.youtube.com` retain their `si` parameter.
 
-That last distinction matters. A [Shorts link reported to uBlock Origin](https://github.com/uBlockOrigin/uAssets/issues/30157#issuecomment-3394225990) uses `youtube.com/shorts/` without the `www`. I'd like to test that form before adding a third rule.
+I initially overlooked `youtube.com` without the `www`. A [Shorts link reported to uBlock Origin](https://github.com/uBlockOrigin/uAssets/issues/30157#issuecomment-3394225990) prompted me to investigate further.
 
-The [automated tests](expropriation.test.js) also check that a signed link survives intact and that a hostname such as `www.youtube.com.example.org` doesn't fool the cleaner.
+I tested YouTube Shorts in Brave, with and without `si`. Both played correctly, and I could still share the Short and open the resulting link.
 
-I checked four links in Brave. The video ID, playlist, playlist position, start time and fragment all survived. On `music.youtube.com` and `example.org`, Kropotlink removed `utm_source` and left `si` alone. I checked the resulting URLs. Playback and sharing still need testing.
+I repeated the exercise with a video from a playlist, starting 90 seconds in. The video, playlist, playlist position and starting time all survived.
+
+I also tested Kropotlink's handling of dynamically added hyperlinks in Brave. It removed `si` from both the Short and the playlist link. On YouTube Music it removed `utm_source` and left `si` alone. A signed YouTube link survived untouched.
+
+The [automated tests](expropriation.test.js) check these distinctions, including the preservation of URL fragments and protection against misleading hostnames such as `youtube.com.example.org`.
+
+I haven't established that removing `si` is safe on every YouTube page. For the moment, I'm happy to leave the other subdomains alone.
 
 ## Neat URL
 

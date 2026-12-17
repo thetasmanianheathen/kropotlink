@@ -15,4 +15,5 @@ fbclid
 
 # YouTube share links
 si@www.youtube.com
+si@youtube.com
 si@youtu.be

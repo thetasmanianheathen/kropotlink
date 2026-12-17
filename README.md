@@ -28,11 +28,11 @@ https://example.org/history?keep=42#chapter1
 
 The tracking parameter is removed, the useful information is retained and you still arrive at chapter one.
 
-The [bundled blocklist](lists/blocklist.txt) currently has ten rules covering nine parameter names.
+The [bundled blocklist](lists/blocklist.txt) currently has eleven rules covering nine parameter names.
 
 - Five campaign parameters — `utm_source`, `utm_medium`, `utm_campaign`, `utm_content` and `utm_term`.
 - Three click identifiers — `gclid` (Google Ads), `msclkid` (Microsoft Advertising) and `fbclid` (Meta).
-- The `si` parameter on links to `www.youtube.com` and `youtu.be` only.
+- The `si` parameter on links to `www.youtube.com`, `youtube.com` and `youtu.be` only.
 
 Kropotlink also checks hyperlinks added after a page has loaded and leaves recognised signed URLs alone.
 

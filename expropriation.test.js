@@ -138,7 +138,27 @@ test("Remove si from a short YouTube link and keep the start time", () => {
     assert.equal(cleanUrl(url, bundledRules), expected);
 });
 
-for (const host of ["music.youtube.com", "youtube.com", "www.youtube.com.example.org", "example.org"]) {
+test("Remove si from a YouTube Short without www", () => {
+    const url = "https://youtube.com/shorts/Kropotlink1?si=abc";
+    const expected = "https://youtube.com/shorts/Kropotlink1";
+
+    assert.equal(cleanUrl(url, bundledRules), expected);
+});
+
+test("Remove si from youtube.com and preserve the playlist and start time", () => {
+    const url = "https://youtube.com/watch?v=Kropotlink1&si=abc&list=PLdemo&index=3&t=90#chapter1";
+    const expected = "https://youtube.com/watch?v=Kropotlink1&list=PLdemo&index=3&t=90#chapter1";
+
+    assert.equal(cleanUrl(url, bundledRules), expected);
+});
+
+for (const host of [
+    "music.youtube.com",
+    "m.youtube.com",
+    "youtube.com.example.org",
+    "www.youtube.com.example.org",
+    "example.org"
+]) {
     test(`Keep si on ${host} while removing utm_source`, () => {
         const url = `https://${host}/watch?v=Kropotlink1&si=abc&utm_source=test`;
         const expected = `https://${host}/watch?v=Kropotlink1&si=abc`;
@@ -147,8 +167,10 @@ for (const host of ["music.youtube.com", "youtube.com", "www.youtube.com.example
     });
 }
 
-test("Leave a signed YouTube link alone", () => {
-    const url = "https://www.youtube.com/watch?v=Kropotlink1&si=abc&signature=demo";
+for (const host of ["www.youtube.com", "youtube.com"]) {
+    test(`Leave a signed ${host} link alone`, () => {
+        const url = `https://${host}/watch?v=Kropotlink1&si=abc&signature=demo`;
 
-    assert.equal(cleanUrl(url, bundledRules), url);
-});
+        assert.equal(cleanUrl(url, bundledRules), url);
+    });
+}
