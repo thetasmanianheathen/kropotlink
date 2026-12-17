@@ -1,4 +1,9 @@
-importScripts("conscientious-objection.js", "general-strike.js");
+importScripts(
+    "conscientious-objection.js",
+    "general-strike.js",
+    "seasonal-worker.js",
+    "night-shift.js"
+);
 
 console.log("Workers of the web, initialise!");
 

@@ -1,0 +1,19 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 248 26" role="img" aria-label="ᛁᛉ ᚹᛟᛞᚾᚨᛊ ᚹᛖᚱᚨᛉ">
+  <g transform="translate(0 3)" fill="none" stroke="#f5dfad" stroke-width="2.1" stroke-linejoin="miter" stroke-linecap="square">
+    <path transform="translate(2 0)" d="M0 0V20"/>
+    <path transform="translate(10 0)" d="M6 0V20M0 3L6 10L12 3"/>
+    <path stroke="#849eae" d="M32 6v1m0 6v1"/>
+    <path transform="translate(42 0)" d="M0 20V0L10 5L0 11"/>
+    <path transform="translate(59 0)" d="M0 20L13 6L6.5 0L0 6L13 20"/>
+    <path transform="translate(79 0)" d="M0 0L13 20V0L0 20Z"/>
+    <path transform="translate(99 0)" d="M5.5 0V20M0 6L11 13"/>
+    <path transform="translate(117 0)" d="M0 20V0L10 6M0 6L10 12"/>
+    <path transform="translate(134 0)" d="M10 0L0 12L10 8L0 20"/>
+    <path stroke="#849eae" d="M154 6v1m0 6v1"/>
+    <path transform="translate(164 0)" d="M0 20V0L10 5L0 11"/>
+    <path transform="translate(181 0)" d="M0 20V0L6 8L12 0V20"/>
+    <path transform="translate(200 0)" d="M0 20V0L10 5L0 11L10 20"/>
+    <path transform="translate(217 0)" d="M0 20V0L10 6M0 6L10 12"/>
+    <path transform="translate(234 0)" d="M6 0V20M0 3L6 10L12 3"/>
+  </g>
+</svg>

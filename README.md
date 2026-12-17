@@ -131,6 +131,7 @@ Whether a strike that requires authorisation is actually a strike remains an ope
 - User-defined blocklists and exception lists.
 - Importing and exporting lists.
 - Further compatibility testing in Brave and Chrome.
+  - [ ] **Brave Rewards** — Check that eligible ads appear and BAT earnings are recorded with Kropotlink switched off, then with Custom sites and All sites. Repeat after adding incoming URL cleaning. Verify the next BAT payout separately.
 - A review of permissions, security and privacy before publication.
 
 ### In development

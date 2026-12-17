@@ -388,3 +388,15 @@ footer p {
     margin-top: 8px;
     padding-top: 6px;
 }
+/* Follow the Wanderer. */
+
+.wanderer-link {
+    display: block;
+    width: fit-content;
+    margin: 0 auto;
+}
+
+.wanderer-link:focus-visible {
+    outline: 2px dashed #A6BECB;
+    outline-offset: 4px;
+}

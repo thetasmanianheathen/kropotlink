@@ -2,7 +2,7 @@
 
 If you've come here looking for help with a broken hyperlink, you're about to learn considerably more than you bargained for.
 
-The seasonal artwork and dialogue are working in a separate preview. They're planned for v1.0. Loading the extension directly from this repository won't reveal them just yet.
+Keep an eye on the little fellow in your toolbar. Even Kropotkin is entitled to a few days off.
 
 These are just some nerdy easter eggs I've left for anyone who gets this far.
 
@@ -19,7 +19,7 @@ There are verses at the bottom of the [README](README.md).
 > Six nights before Christmas, when the last oven has gone cold,<br>
 > the old man in red divides the spoils of his conquest.
 
-Bread.
+Bread. Because he is [*Bread Santa!*](http://bread-santa.urbanup.com/14105687)
 
 From 19 to 25 December, Kropotkin puts on a red hat and distributes the proceeds of [*The Conquest of Bread*](https://en.wikipedia.org/wiki/The_Conquest_of_Bread).
 
@@ -37,7 +37,7 @@ This is not an easy one.
 </details>
 
 <details>
-<summary>Who takes the other shift?</summary>
+<summary>The other shift?</summary>
 
 > **W**ait till the winter sun stands still.<br>
 > **O**ver the lintel of the cairn<br>
@@ -48,26 +48,24 @@ This is not an easy one.
 
 **WŌDNAS.**
 
-The six initials give you **WODNAS**, the middle word in the runes beneath the wanderer. [Lisbeth Imer and Krister Vasshus](https://pure.kb.dk/ws/portalfiles/portal/116783216/Imer_og_Vasshus_2023.pdf#page=18) read the name as *Wōd[a]nas*. The final *s* does much the same job as the apostrophe and *s* in *Odin's*.
+The six initials give you **WODNAS**, the middle word in the runes beneath the wanderer. [Lisbeth Imer and Krister Vasshus](https://pure.kb.dk/ws/portalfiles/portal/116783216/Imer_og_Vasshus_2023.pdf#page=18) read the name as *Wōd[a]nas*. Modern English gives us the name Odin, with which you are probably familiar. His "real" name in English (and Old Norse actually) is somewhat different, [*however*](https://www.youtube.com/watch?v=StXseekmxsw).
 
-The cairn is deliberately unnamed, but it's a reference to places like Sí an Bhrú (Newgrange). The verse is mine. The bit about the expensive drink comes from [*Gylfaginning*, chapter XV](https://en.wikisource.org/wiki/The_Prose_Edda_%281916_translation_by_Arthur_Gilchrist_Brodeur%29/Gylfaginning).
+The cairn is deliberately unnamed, but it's a reference to places like Sí an Bhrú (Newgrange) and how the light can only enter on the solstice. The verse is mine. The bit about the expensive drink comes from [*Gylfaginning*, chapter XV](https://en.wikisource.org/wiki/The_Prose_Edda_%281916_translation_by_Arthur_Gilchrist_Brodeur%29/Gylfaginning).
 
-Under one of the roots of the ash tree Yggdrasill lies Mímir's well. To drink from it, the wanderer pledged an eye.
+Under one of the roots of the ash tree Yggdrasill lies Mímir's well. To drink from it, the wanderer sacrificed an eye.
 
 The winter solstice falls in June where I live. For a considerable number of you it falls in December. It seemed a bit ridiculous to ask for your location to settle the matter, so he turns up on both.
 
-The preview uses a small calendar of solstices covering 2025–2035. It works out the local date of each event using your device's time zone.
+If you find him, click his portrait. He's going somewhere. You might as well follow him.
 
-On the December solstice, Bread Santa gets the day off.
-
-The runes beneath the wanderer link to [a discussion of the Vindelev inscription](https://www.reddit.com/r/Norse/comments/1lx8wac/ancient_protogermanic_depiction_of_the_ancient/). The lettering is a modern rendering of part of the [inscription recorded by RuneS](https://www.runesdb.de/en/find/462).
+The runes beneath the wanderer will [take you here](https://www.youtube.com/watch?v=hve41xtNOsE). The lettering is a modern rendering of part of the [inscription recorded by RuneS](https://www.runesdb.de/en/find/462).
 
 </details>
 
 <details>
-<summary>I've found the wanderer. Now what?</summary>
+<summary>I found it. Now what?</summary>
 
-Count the eyes before the ravens turn.
+*Ask how many eyes still drink the light.* Count the eyes.
 
 - The wanderer has one.
 - Huginn has two.
@@ -83,10 +81,10 @@ Anyway, I thought I'd give them something to argue about.
 > Who built [Thebes](https://en.wikipedia.org/wiki/Thebes,_Greece) of the seven gates?
 >
 > **Memory**<br>
-> The history books name [Amphion](https://en.wikipedia.org/wiki/Amphion_and_Zethus) and [Zethus](https://en.wikipedia.org/wiki/Amphion_and_Zethus#Rule_of_Thebes).
+> In the history books you will find the name of [*kings*](https://en.wikipedia.org/wiki/Amphion_and_Zethus)
 >
 > **Thought**<br>
-> Did they drag the stones?
+> Did they haul the stones themselves?
 >
 > **Memory**<br>
 > Who now [remembers](https://unionsong.com/~unionso1/u122.html) those who did?

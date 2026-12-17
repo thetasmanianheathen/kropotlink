@@ -24,7 +24,8 @@
 		"scripting",
 		"activeTab",
 		"contextMenus",
-		"storage"
+		"storage",
+		"alarms"
 	],
 	"optional_host_permissions": [
 		"https://*/*",
