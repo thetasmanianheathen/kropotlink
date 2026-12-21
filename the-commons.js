@@ -30,7 +30,49 @@ function createRules(blocklist, exceptionList) {
         return blocked.has(name) || blocked.has(siteRule);
     }
 
-    return { shouldRemove };
+    function parametersFor(hostname) {
+        const names = new Set();
+
+        for (const rule of blocked) {
+            const [name] = rule.split("@", 1);
+
+            if (name) names.add(name);
+        }
+
+        // The same rules apply on both sides of the barricades.
+        return [...names].filter(name => shouldRemove(name, hostname));
+    }
+
+    function globalParameters() {
+        return [...blocked].filter(name =>
+            !name.includes("@") && !exceptions.has(name)
+        );
+    }
+
+    function siteHostnames() {
+        const hostnames = new Set();
+
+        // Exceptions deserve representation too.
+        for (const rule of [...blocked, ...exceptions]) {
+            const [name, hostname, extra] = rule.split("@");
+
+            if (!name || !hostname || extra !== undefined) continue;
+
+            // Only accept individual hostnames.
+            if (!/^(?:[a-z0-9._-]+|\[[a-f0-9:]+\])$/.test(hostname)) continue;
+
+            hostnames.add(hostname);
+        }
+
+        return [...hostnames];
+    }
+
+    return {
+        shouldRemove,
+        parametersFor,
+        globalParameters,
+        siteHostnames
+    };
 }
 
 if (typeof module !== "undefined") {

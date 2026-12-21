@@ -33,28 +33,59 @@ function requestStrike(sender, key) {
     const page = getStrikeTarget(sender);
     if (!page || typeof key !== "string" || !key.trim()) return false;
 
-    pendingReloads.set(page.tabId, {
-        documentId: page.documentId,
+    const { tabId, documentId } = page;
+
+    // A new strike replaces the previous one.
+    cancelStrikeRequest(tabId);
+
+    const request = {
+        documentId,
         key,
         requestedAt: Date.now()
+    };
+    // Each strike has its own finishing bell.
+    request.finished = new Promise(resolve => {
+        request.finish = resolve;
     });
+
+    // Even a general strike must eventually end.
+    request.timer = setTimeout(() => {
+        // An old deadline must never cancel a newer strike.
+        if (pendingReloads.get(tabId) === request) {
+            cancelStrikeRequest(tabId);
+        }
+    }, reloadLimitMs);
+
+    pendingReloads.set(tabId, request);
 
     return true;
 }
 
-function cancelStrikeRequest(tabId) {
-    pendingReloads.delete(tabId);
+function waitForStrikeEnd(tabId) {
+    return pendingReloads.get(tabId)?.finished ?? Promise.resolve();
 }
 
+function cancelStrikeRequest(tabId) {
+    const request = pendingReloads.get(tabId);
+    if (!request) return;
+
+    clearTimeout(request.timer);
+    pendingReloads.delete(tabId);
+
+    // Ring the bell.
+    request.finish();
+}
 // Only the first page load gets a chance to claim the request.
-async function confirmStrike(sender, navigation, storage = chrome.storage.session) {
+async function confirmStrike(sender, navigation,
+    storage = chrome.storage.session, canSave = null) {
+
     const page = getStrikeTarget(sender);
     if (!page) return false;
 
     const request = pendingReloads.get(page.tabId);
     if (!request) return false;
 
-    // Take it out before we do anything asynchronous.
+    // Release the temporary rule before checking permissions.
     cancelStrikeRequest(page.tabId);
 
     const age = Date.now() - request.requestedAt;
@@ -62,6 +93,8 @@ async function confirmStrike(sender, navigation, storage = chrome.storage.sessio
     if (page.documentId === request.documentId) return false;
     if (navigation?.type !== "reload" || navigation.restored === true) return false;
     if (navigation.key !== request.key) return false;
+
+    if (canSave && !(await canSave())) return false;
 
     return saveStrike(sender, storage);
 }
@@ -105,6 +138,7 @@ if (typeof module !== "undefined") {
         getStrikeTarget,
         isOnStrike,
         requestStrike,
+        waitForStrikeEnd,
         cancelStrikeRequest,
         confirmStrike,
         saveStrike,

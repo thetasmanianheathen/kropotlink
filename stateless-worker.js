@@ -1,6 +1,8 @@
 importScripts(
     "conscientious-objection.js",
     "general-strike.js",
+    "the-commons.js",
+    "the-barricades.js",
     "seasonal-worker.js",
     "night-shift.js"
 );
@@ -9,7 +11,21 @@ console.log("Workers of the web, initialise!");
 
 const scriptId = "direct-action";
 const filter = { ids: [scriptId] };
-const storageReady = restrictStorage();
+let storageReady;
+ensureStorageRestricted();
+let reloadRulesReady = prepareReloadRules();
+
+// The previous shift may have left some barricades behind.
+async function prepareReloadRules() {
+    try {
+        await clearAbandonedReloadRules();
+        return true;
+    } catch {
+        reloadRulesReady = null;
+        console.error("Could not clear abandoned reload exemptions.");
+        return false;
+    }
+}
 
 async function restrictStorage() {
     try {
@@ -51,8 +67,18 @@ function isWebsite(site) {
     return /^https?:\/\/[^/*%]+\/\*$/.test(site);
 }
 
+// Share an attempt between callers. Only remember success.
+function ensureStorageRestricted() {
+    storageReady ??= restrictStorage().then(ready => {
+        if (!ready) storageReady = null;
+        return ready;
+    });
+
+    return storageReady;
+}
+
 async function getSettings() {
-    if (!(await storageReady)) {
+    if (!(await ensureStorageRestricted())) {
         throw new Error("Local storage access was not restricted.");
     }
 
@@ -64,9 +90,43 @@ async function getSettings() {
     return { origins, exemptSites };
 }
 
-async function syncSites() {
-    const { origins, exemptSites } = await getSettings();
+async function syncSites(recoveredLists) {
+    let settings;
+
+    try {
+        settings = await getSettings();
+    } catch {
+        console.warn("Could not verify site access. Withdrawing link cleaning before retrying.");
+        await applySites({ origins: [], exemptSites: [] });
+        settings = await getSettings();
+    }
+
+    await applySites(settings, recoveredLists);
+}
+
+async function applySites({ origins, exemptSites }, recoveredLists) {
     const matches = origins.filter(isWebsite);
+    let lists = { blocklist: "", exceptions: "" };
+
+    if (matches.length) {
+        try {
+            lists = recoveredLists ?? await loadBundledLists();
+            listRequest = Promise.resolve(lists);
+        } catch {
+            listRequest = undefined;
+            console.error("Could not load bundled lists. Trying to withdraw incoming URL rules.");
+        }
+    }
+
+    try {
+        await refreshNavigationRules(
+            createRules(lists.blocklist, lists.exceptions),
+            { origins: matches, exemptSites, includeFallbacks: true }
+        );
+    } catch {
+        listRequest = undefined;
+        console.error("Could not update incoming URL rules.");
+    }
 
     const [registered] = await chrome.scripting.getRegisteredContentScripts(filter);
 
@@ -82,7 +142,7 @@ async function syncSites() {
         .filter(host => isExempt(host, origins, exemptSites))
         .map(host => `*://${host}/*`);
 
-    const script = {
+     const script = {
         id: scriptId,
         matches,
         excludeMatches,
@@ -92,6 +152,15 @@ async function syncSites() {
     };
 
     if (registered) {
+        const current = {
+            ...registered,
+            excludeMatches: registered.excludeMatches ?? []
+        };
+
+        if (Object.keys(script).every(key => sameRuleData(current[key], script[key]))) {
+            return;
+        }
+
         await chrome.scripting.updateContentScripts([script]);
     } else {
         await chrome.scripting.registerContentScripts([script]);
@@ -101,10 +170,41 @@ async function syncSites() {
 // Finish one permission change before dealing with the next.
 let pending = Promise.resolve();
 
-function updateSites() {
-    pending = pending.then(syncSites).catch(error => {
-        console.error("Could not update link cleaning:", error);
+const siteRetryAlarm = "site-sync-retry";
+
+function queueSiteSync(lists, isRetry = false) {
+    pending = pending.then(async () => {
+        let failed = false;
+
+        try {
+            await syncSites(lists);
+        } catch (error) {
+            failed = true;
+            listRequest = undefined;
+            console.error("Could not update link cleaning:", error);
+        }
+
+        // A retry must never schedule another retry.
+        if (isRetry) return;
+
+        const scheduled = await chrome.alarms.get(siteRetryAlarm);
+
+        if (failed && !scheduled) {
+            await chrome.alarms.create(siteRetryAlarm, { delayInMinutes: 1 });
+        } else if (!failed && scheduled) {
+            await chrome.alarms.clear(siteRetryAlarm);
+        }
+    }).catch(error => {
+        console.error("Could not manage the site retry alarm:", error);
     });
+}
+
+chrome.alarms.onAlarm.addListener(({ name }) => {
+    if (name === siteRetryAlarm) queueSiteSync(undefined, true);
+});
+
+function updateSites() {
+    queueSiteSync();
 }
 
 function hasAllSites(origins) {
@@ -113,14 +213,15 @@ function hasAllSites(origins) {
 }
 
 // If a strike is authorised, is it even a strike?
-async function reloadOnce({ tabId, documentId, origin, key }) {
+async function reloadOnce({ tabId, documentId, origin, key }, respond) {
+    // Share one retry after a failed cleanup. Keep a successful result.
+    reloadRulesReady ??= prepareReloadRules();
+    if (!(await reloadRulesReady)) return false;
     const { origins, exemptSites } = await getSettings();
     if (!hasAllSites(origins)) return false;
 
-    const [tab] = await chrome.tabs.query({
-        active: true,
-        lastFocusedWindow: true
-    });
+    const query = { active: true, lastFocusedWindow: true };
+    const [tab] = await chrome.tabs.query(query);
 
     if (!tab?.url || tab.id !== tabId || tab.pendingUrl) return false;
 
@@ -133,16 +234,44 @@ async function reloadOnce({ tabId, documentId, origin, key }) {
     if (!requestStrike(target, key)) return false;
 
     const request = pendingReloads.get(tabId);
-    const message = { type: "start-reload", key };
+    const finished = waitForStrikeEnd(tabId);
 
-    let started = false;
+    async function start() {
+        // The tab may have changed while the rule was installed.
+        const [current] = await chrome.tabs.query(query);
+
+        if (current?.id !== tabId || current.pendingUrl ||
+            current.url !== tab.url) return false;
+
+        if (pendingReloads.get(tabId) !== request) return false;
+
+        const age = Date.now() - request.requestedAt;
+        if (age < 0 || age >= reloadLimitMs) return false;
+
+        const message = { type: "start-reload", key };
+        return chrome.tabs.sendMessage(tabId, message, { documentId });
+    }
+
+    async function run() {
+        const started = await Promise.race([
+            start(),
+            finished.then(() => false)
+        ]);
+
+        if (started !== true) return false;
+
+        // Let the popup close while the strike continues.
+        respond(true);
+        await finished;
+        return true;
+    }
 
     try {
-        // The tab might now contain a different page.
-        started = await chrome.tabs.sendMessage(tabId, message, { documentId });
-        return started === true;
+        if (!url.search) return await run();
+
+        return await withReloadRule(tabId, tab.url, run);
     } finally {
-        if (started !== true && pendingReloads.get(tabId) === request) {
+        if (pendingReloads.get(tabId) === request) {
             cancelStrikeRequest(tabId);
         }
     }
@@ -153,39 +282,50 @@ async function canClean(sender, message) {
     if (!sender.tab || sender.frameId !== 0 || !isWebsite(site)) return false;
 
     const { hostname } = new URL(sender.origin);
-    const { origins, exemptSites } = await getSettings();
-
-    const allSites = hasAllSites(origins);
-    const exempt = isExempt(hostname, origins, exemptSites);
+    const storage = chrome.storage.session;
     const restored = message === "page-restored";
+    let settings;
 
-    // A routine access check must never use up a reload request.
-    if (message?.type === "page-loaded") {
-        if (!allSites || exempt) {
-            cancelStrikeRequest(sender.tab.id);
-        } else if (await confirmStrike(sender, message.navigation)) {
-            return false;
-        }
+    async function reloadAllowed() {
+        settings = await getSettings();
+        return hasAllSites(settings.origins) &&
+            !isExempt(hostname, settings.origins, settings.exemptSites);
     }
 
-    if (allSites || restored) {
-        const onStrike = await hasActiveStrike(sender, chrome.storage.session, { restored });
-        if (onStrike) return false;
+    // Consume a navigation before waiting for settings.
+    // Routine access checks leave pending reloads alone.
+    if (restored) {
+        await hasActiveStrike(sender, storage, { restored });
+    } else if (message?.type === "page-loaded") {
+        const confirmed = await confirmStrike(
+            sender, message.navigation, storage, reloadAllowed
+        );
+        if (confirmed) return false;
     }
 
-    if (exempt) return false;
+    const { origins, exemptSites } = settings ?? await getSettings();
+    if (isExempt(hostname, origins, exemptSites)) return false;
+
+    if (!restored && hasAllSites(origins) &&
+        await hasActiveStrike(sender, storage)) return false;
 
     return chrome.permissions.contains({ origins: [site] });
 }
 
 let listRequest;
 
+async function loadPageLists() {
+    const lists = await loadBundledLists();
+    queueSiteSync(lists);
+    return lists;
+}
+
 async function listsForPage(sender, message) {
     if (!(await canClean(sender, message))) return false;
 
     // Tabs can share the same request, even while the files are loading.
     if (!listRequest) {
-        listRequest = loadBundledLists().catch(error => {
+        listRequest = loadPageLists().catch(error => {
             listRequest = undefined;
             console.error("Could not load bundled lists:", error);
             return false;
@@ -209,7 +349,19 @@ chrome.runtime.onMessage.addListener((message, sender, reply) => {
             return;
         }
 
-        reloadOnce(message).then(reply, () => reply(false));
+        let replied = false;
+
+        function respond(started) {
+            if (replied) return;
+
+            replied = true;
+            reply(started === true);
+        }
+
+        reloadOnce(message, respond).then(respond, () => {
+            console.error("Could not complete the temporary reload.");
+            respond(false);
+        });
         return true;
     }
 

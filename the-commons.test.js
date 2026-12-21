@@ -84,3 +84,63 @@ test("Handle empty lists", () => {
 
     assert.equal(rules.shouldRemove("utm_source", "example.com"), false);
 });
+test("List tracking parameters for an incoming httpbin link", () => {
+    const rules = createRules(
+        "utm_source\nutm_medium\nutm_campaign\nsi@youtube.com",
+        ""
+    );
+
+    assert.deepEqual(
+        rules.parametersFor("httpbin.org").sort(),
+        ["utm_campaign", "utm_medium", "utm_source"]
+    );
+});
+
+test("Respect website rules and exceptions when listing parameters", () => {
+    const rules = createRules(
+        "utm_source\nsi@youtube.com",
+        "utm_source@youtube.com"
+    );
+
+    assert.deepEqual(
+        rules.parametersFor("youtube.com"),
+        ["si"]
+    );
+
+    assert.deepEqual(
+        rules.parametersFor("music.youtube.com"),
+        ["utm_source"]
+    );
+});
+test("List global parameters while respecting global exceptions", () => {
+    const rules = createRules(
+        "utm_source\nutm_medium\nfbclid\nsi@youtube.com",
+        "fbclid\nutm_source@httpbin.org"
+    );
+
+    assert.deepEqual(
+        rules.globalParameters().sort(),
+        ["utm_medium", "utm_source"]
+    );
+});
+
+test("List unique hostnames from both rules and exceptions", () => {
+    const rules = createRules(
+        "utm_source\nsi@youtube.com\nsi@youtu.be\ntag@youtube.com",
+        "utm_source@httpbin.org\nutm_medium@youtube.com"
+    );
+
+    assert.deepEqual(
+        rules.siteHostnames().sort(),
+        ["httpbin.org", "youtu.be", "youtube.com"]
+    );
+});
+
+test("Return no website hostnames for purely global rules", () => {
+    const rules = createRules(
+        "utm_source\nutm_medium\nfbclid",
+        ""
+    );
+
+    assert.deepEqual(rules.siteHostnames(), []);
+});
