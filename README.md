@@ -17,7 +17,7 @@ Things definitely escalated from there.
 Suppose I send you the following link in a web chat where you've enabled Kropotlink.
 
 ```text
-https://example.org/history?utm_source=chatgpt.com&keep=42#chapter1
+https://example.org/history?utm_source=evilcorp.com&keep=42#chapter1
 ```
 
 Kropotlink rewrites the hyperlink on the page.
@@ -36,15 +36,51 @@ The [bundled blocklist](lists/blocklist.txt) currently has eleven rules covering
 
 Kropotlink also checks hyperlinks added after a page has loaded and leaves recognised signed URLs alone.
 
-Links opened directly from desktop applications and URLs typed into the address bar are still on the [roadmap](#roadmap).
+Suppose you're using the desktop version of that same chat application. I can't do anything about the hyperlink inside somebody else's application.
+
+I can, however, meet it at the barricades. ¡A las barricadas!
+
+Kropotlink can remove tracking parameters from incoming URLs before your browser sends the request to the destination website. This includes links opened from desktop applications and URLs typed or pasted into the address bar.
+
+Incoming URL cleaning applies to HTTP and HTTPS GET requests that open a page in the main browser window or tab, provided you've given Kropotlink permission to operate on the destination website.
+
+Kropotlink can also recognise mixed-case and percent-encoded tracking parameter names. Browser rule limits and safeguards against excessive redirects mean that some of these may occasionally get through.
 
 Kropotlink is being developed for Brave (primarily) and Chrome.
 
+## blocklist.txt and exceptions.txt
+
+The whole point of keeping the [blocklist](lists/blocklist.txt) and [exceptions](lists/exceptions.txt) in plain text is that anyone can open them and see exactly what Kropotlink is being asked to remove or leave alone.
+
+There are plenty of people out there far wiser than I am and I would very much welcome suggestions for improving these lists and incorporating those improvements into the defaults.
+
+Different people will have different ideas about what constitutes a useful parameter and I would like people to be able to put together their own lists, share them and make use of each other's work. I suspect there are many different potential use-cases for Kropotlink and this might make it easier.
+
 ## Why bother?
 
-There are already several perfectly good extensions that remove tracking parameters. Brave also has some rather useful filtering capabilities of its own.
+There are already several perfectly good extensions that remove tracking parameters. Brave also has some useful filtering capabilities of its own.
 
-I wanted to learn how to write a browser extension, had a few ideas of my own and apparently needed an excuse to put Peter Kropotkin in my browser.
+One of the things I discovered while experimenting with Brave's custom filters was that I could successfully remove a tracking parameter when opening a hyperlink and still pass that very same parameter on to somebody else when copying it.
+
+Brave has a perfectly good Copy Clean Link option, but I always forget to use it. So I decided I would like the hyperlink to be clean by the time I get around to copying it.
+
+Brave's [query string filtering policy](https://github.com/brave/brave-browser/wiki/Query-String-Filter) makes a distinction between tracking individual users and tracking the effectiveness of an advertising campaign.
+
+For example, `utm_source=evilcorp.com` could be attached to a hyperlink followed by thousands of different people. On its own, it supposedly tells the destination website very little about who I am.
+
+I understand the logic, but as a user I lack any particular incentive to participate.
+
+Furthermore, why would I want to strengthen EvilCorp™'s hand in its negotiations with other companies simply because I happen to use one of its products?
+
+I still haven't established why a website needs to know I came from one of EvilCorp's products in order to read an article about [Air Chief Marshal Fufu](https://en.wikipedia.org/wiki/Fufu_%28dog%29). RIP.
+
+I can understand why the people running the website might like to know.
+
+But when did I agree to tell them? And [what do I get out of it?](#collective-bargaining)
+
+And if I subsequently send you that hyperlink, you got it from me. EvilCorp™ doesn't need to be involved.
+
+I also wanted to learn how to write a browser extension, had a few ideas and apparently needed an excuse to put Peter Kropotkin in my browser.
 
 As you've probably noticed, I've stamped a bit of my own personality on this project -- and why not? Fork it and make your own version if you like.
 
@@ -72,20 +108,24 @@ Kropotlink operates on supported HTTP and HTTPS pages where the browser permits 
 
 ### Exemptions
 
-Occasionally, removing something from a URL that looks like a tracking parameter can break something useful.
+Occasionally, removing something from a URL that looks like a tracking parameter may break something useful.
 
 Under All sites, you can exempt a website in two ways.
 
-- **Reload once** temporarily suspends link cleaning for one reload in the current tab.
-- **Always exempt** exempts that particular hostname until you decide otherwise.
+- **Reload once** suspends URL cleaning for one reload in the current tab and leaves the hyperlinks on the reloaded page alone.
+- **Always exempt** exempts that particular hostname until you decide otherwise. This applies to both HTTP and HTTPS and excludes subdomains.
 
-Exemptions can be managed individually or removed altogether.
+Neither option can put back parameters that have already been removed.
+
+Permanent exemptions can be managed individually or removed altogether.
 
 Exempting a website leaves the browser's website access permissions in place.
 
 ### What about exceptions?
 
-Exempting a website stops Kropotlink cleaning links on that site. An [exception](lists/exceptions.txt) tells Kropotlink to keep a particular parameter based on where the link goes.
+Exempting a website stops Kropotlink cleaning incoming URLs for that website and hyperlinks on its pages. A hyperlink pointing to an exempt website may already have been cleaned on another website.
+
+An [exception](lists/exceptions.txt) tells Kropotlink to keep a particular parameter based on where the link goes.
 
 For example, `utm_source@example.org` would keep `utm_source` on links to `example.org`, wherever you found them. Other tracking parameters could still be removed from the same link.
 
@@ -95,7 +135,7 @@ That example is commented out. There are currently no active exceptions in the b
 
 Kropotlink processes URLs locally.
 
-Permanent exemptions are stored on your device. Temporary exemptions are held in session storage.
+Permanent exemptions are stored on your device. Reload once uses session storage to identify the exempt page and, where necessary, a temporary browser rule for that particular tab and URL.
 
 There is no particular point in writing an extension to prevent other people tracking your browsing habits and then doing it myself.
 
@@ -105,7 +145,7 @@ Kropotlink takes its name from Peter Kropotkin, the Russian anarchist, geographe
 
 Once you've named a service worker `stateless-worker.js` in a project named after Peter Kropotkin, it's rather difficult to go back to calling things `utils.js`.
 
-The general idea is that each JavaScript filename should have some connection to radical leftist thought and actually describe what the file does.
+The general idea is that each JavaScript filename should have some connection to radical leftist thought and actually describe what the file does. Don't take it too seriously. I'm just having a bit of fun.
 
 | File | Function |
 | --- | --- |
@@ -115,6 +155,7 @@ The general idea is that each JavaScript filename should have some connection to
 | `the-commons.js` | Applies the shared rules and gives exceptions the last word. |
 | `expropriation.js` | Removes tracking parameters from URLs. |
 | `direct-action.js` | Acts directly upon hyperlinks within a webpage. |
+| `the-barricades.js` | Intercepts incoming URLs and lets the occasional authorised strike through. |
 | `conscientious-objection.js` | Handles permanent exemptions from link cleaning. |
 | `general-strike.js` | Temporarily withdraws labour from the current page. |
 | `pamphlet.css` | Takes care of the propaganda. |
@@ -125,13 +166,11 @@ Whether a strike that requires authorisation is actually a strike remains an ope
 
 ### Planned for v1.0
 
-- Cleaning incoming URLs opened from external applications, including AI assistants.
-- Cleaning URLs entered directly into the address bar.
 - Expanding and testing the bundled blocklist and exceptions.
 - User-defined blocklists and exception lists.
 - Importing and exporting lists.
 - Further compatibility testing in Brave and Chrome.
-  - [ ] **Brave Rewards** — Check that eligible ads appear and BAT earnings are recorded with Kropotlink switched off, then with Custom sites and All sites. Repeat after adding incoming URL cleaning. Verify the next BAT payout separately.
+  - [ ] **Brave Rewards** — Check that eligible ads appear and BAT earnings are recorded with Kropotlink switched off, then with Custom sites and All sites. Verify the next BAT payout separately.
 - A review of permissions, security and privacy before publication.
 
 ### In development
@@ -140,7 +179,7 @@ The following features are intended for subsequent releases.
 
 #### The People's Bibliography
 
-Anyone who has spent a considerable amount of time putting together a bibliography will probably appreciate where I'm going with this.
+Anyone who has spent much time putting together a bibliography will probably appreciate where I'm going with this.
 
 The intention is to allow users to generate citations from webpages, remove tracking parameters from references and maintain a local bibliography.
 
@@ -179,7 +218,7 @@ The intention is for all analysis to take place locally.
 - Additional interface themes.
 - Internationalisation.
 - Extensive tracking statistics.
-- **Collective Bargaining** — If advertisers want you to allow certain tracking parameters, perhaps they ought to pay you for the privilege. I'd like to investigate whether users could receive compensation in Basic Attention Tokens (BAT), or something similar, based on the exception lists they voluntarily choose to run. Our data has value, if they want it they can pay us!
+- <a name="collective-bargaining"></a>**Collective Bargaining** — If advertisers want you to allow certain tracking parameters, perhaps they ought to pay you for the privilege. I'd like to investigate whether users could receive compensation in Basic Attention Tokens (BAT), or something similar, based on the exception lists they voluntarily choose to run. **Our data has value. If they want it, they can pay us!** If anyone working on Brave or BAT happens to read this and finds the idea interesting, I'd love to hear from you.
 
 Some of these ideas will require considerably more thought than others, particularly where privacy is concerned.
 

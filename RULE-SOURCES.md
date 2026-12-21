@@ -72,7 +72,7 @@ At the time of review, its default list contained 196 entries across 55 categori
 
 Of those entries, 119 contained a domain restriction and 59 contained a wildcard. There is some overlap between the two.
 
-This is rather important.
+This complicates matters.
 
 Take `tag`, for example. On one website it might identify an advertising partner. On another it might be the reason you've successfully found every article about Peter Kropotkin.
 
@@ -166,7 +166,7 @@ Where appropriate, each rule should have a test demonstrating when the parameter
 
 If we can't reproduce the restrictions of an existing rule, we should leave it out.
 
-There is little consolation in having a perfectly private hyperlink that doesn't bloody work.
+There is little consolation in having a perfectly private hyperlink that doesn't work.
 
 ## Attribution and adoption record
 
