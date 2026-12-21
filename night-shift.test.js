@@ -83,10 +83,10 @@ function workerAt(day) {
 
 const shifts = [
     ["2026-06-20", null,          "2026-06-21"],
-    ["2026-06-21", "wodan-mini",  "2026-06-22"],
+    ["2026-06-21", "wodan-slate",  "2026-06-22"],
     ["2026-12-18", null,          "2026-12-19"],
     ["2026-12-19", "bread-santa", "2026-12-22"],
-    ["2026-12-22", "wodan-mini",  "2026-12-23"],
+    ["2026-12-22", "wodan-slate",  "2026-12-23"],
     ["2026-12-23", "bread-santa", "2026-12-26"],
     ["2026-12-26", null,          "2027-06-22"]
 ];
@@ -140,7 +140,7 @@ test("The night shift alarm updates the icon and schedules another shift", () =>
 
     worker.alarm({ name: "night-shift" });
 
-    assert.equal(worker.icons[0][16], "artwork/icons/wodan-mini-16.png");
+    assert.equal(worker.icons[0][16], "artwork/icons/wodan-slate-16.png");
 
     assert.deepEqual(worker.alarms, [{
         name: "night-shift",

@@ -10,7 +10,7 @@ function changeToolbarIcon(date = new Date()) {
         return chrome.action.setIcon({ path });
     }
 
-    const name = season === "bread" ? "bread-santa" : "wodan-mini";
+    const name = season === "bread" ? "bread-santa" : "wodan-slate";
     const path = {};
 
     for (const size of [16, 20, 24, 32, 48]) {
