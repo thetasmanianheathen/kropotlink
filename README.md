@@ -36,7 +36,7 @@ The [bundled blocklist](lists/blocklist.txt) currently has eleven rules covering
 
 Kropotlink also checks hyperlinks added after a page has loaded and leaves recognised signed URLs alone.
 
-Suppose you're using the desktop version of that same chat application. I can't do anything about the hyperlink inside somebody else's application.
+Suppose you're using the desktop version of one of EvilCorp™'s applications. I can't do anything about the hyperlink inside somebody else's application.
 
 I can, however, meet it at the barricades. ¡A las barricadas!
 
