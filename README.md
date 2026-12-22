@@ -260,6 +260,11 @@ The automated tests can be run from the repository root.
 ```sh
 node --test
 ```
+## Support
+
+If you've found Kropotlink useful and feel like buying me a coffee, you're very welcome to do so.
+
+[Ko-fi](https://ko-fi.com/kropotlink) · [Monero (XMR)](artwork/kropotlink-xmr.png)
 
 ## Licence
 
