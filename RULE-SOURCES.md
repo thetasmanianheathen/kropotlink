@@ -101,9 +101,15 @@ Any proposed adoption will be checked against the licence applicable to the part
 
 Of particular interest are the exceptions.
 
-AdGuard has an exception for `utm_source` on `eneba.com`. Kropotlink currently removes this parameter.
+AdGuard makes an exception for `utm_source` on `eneba.com` and its subdomains.
 
-This warrants investigation before publishing v1.0.
+[An issue reported to AdGuard](https://github.com/AdguardTeam/AdguardFilters/issues/242046) describes a security verification page that kept redirecting until `utm_source` was left alone.
+
+[AdGuard subsequently introduced an exception](https://github.com/AdguardTeam/AdguardFilters/commit/c05e74d1d144e877ae4b16b814a26f20c87be21b).
+
+Curiously, the address supplied in the original report belongs to YouTube.
+
+I'd like to reproduce the problem on Eneba before introducing an exception of our own. For the moment, Kropotlink continues to remove `utm_source`.
 
 ### ClearURLs
 

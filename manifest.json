@@ -2,7 +2,7 @@
 	"manifest_version": 3,
 	"name": "Kropotlink",
 	"version": "1.0",
-	"description": "An open-source link cleaner with citation & privacy tools. From each according to their URL, to each according to their destination.",
+		"description": "Open-source link cleaner that removes tracking parameters. From each according to their URL, to each according to their destination.",
 	"icons": {
 		"16": "artwork/icons/16.png",
 		"32": "artwork/icons/32.png",
@@ -23,7 +23,6 @@
 		"declarativeNetRequestWithHostAccess",
 		"scripting",
 		"activeTab",
-		"contextMenus",
 		"storage",
 		"alarms"
 	],

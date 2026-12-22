@@ -54,7 +54,19 @@ The whole point of keeping the [blocklist](lists/blocklist.txt) and [exceptions]
 
 There are plenty of people out there far wiser than I am and I would very much welcome suggestions for improving these lists and incorporating those improvements into the defaults.
 
-Different people will have different ideas about what constitutes a useful parameter and I would like people to be able to put together their own lists, share them and make use of each other's work. I suspect there are many different potential use-cases for Kropotlink and this might make it easier.
+Different people will have different ideas about what constitutes a useful parameter. You're perfectly welcome to disagree with me (and I would really love to hear why).
+
+Both lists can already be edited with any plain-text editor.
+
+1. Open the `lists` directory in your installation of Kropotlink.
+2. Edit `blocklist.txt`, `exceptions.txt` or both.
+3. Save your changes.
+4. Reload Kropotlink from `brave://extensions` or `chrome://extensions`.
+5. Refresh any pages you already have open.
+
+Keep a backup of your customised lists before installing a newer version of Kropotlink.
+
+The plan is to enable the community to make and share lists people find useful.
 
 ## Why bother?
 
@@ -86,15 +98,20 @@ As you've probably noticed, I've stamped a bit of my own personality on this pro
 
 ## Installation
 
-Kropotlink is currently under development.
+Kropotlink is available for Brave and Chrome as an unpacked browser extension.
 
-1. Download and extract the source, or clone this repository.
-2. Open `brave://extensions` or `chrome://extensions`.
-3. Enable **Developer mode**.
-4. Select **Load unpacked**.
-5. Select the directory containing `manifest.json`.
+1. Download `Kropotlink-1.0.zip` from [GitHub Releases](https://github.com/thetasmanianheathen/kropotlink/releases).
+2. Extract the ZIP file somewhere you'd like to keep it.
+3. Open `brave://extensions` or `chrome://extensions`.
+4. Enable **Developer mode**.
+5. Select **Load unpacked**.
+6. Select the extracted directory containing `manifest.json`.
 
 Open Kropotlink, choose where you'd like it to operate and refresh any pages you already have open.
+
+Keep the extracted directory in place. Your browser loads Kropotlink directly from it.
+
+Alternatively, you can clone this repository and load the repository directory using the same procedure.
 
 ## Where should Kropotlink operate?
 
@@ -164,16 +181,16 @@ Whether a strike that requires authorisation is actually a strike remains an ope
 
 ## Roadmap
 
-### Planned for v1.0
+### Planned for v1.1
 
 - Expanding and testing the bundled blocklist and exceptions.
-- User-defined blocklists and exception lists.
-- Importing and exporting lists.
+- An integrated editor for customising blocklists and exception lists.
+- An option to restore the original blocklist and exception list.
+- Importing and exporting plain-text lists.
 - Further compatibility testing in Brave and Chrome.
   - [ ] **Brave Rewards** — Check that eligible ads appear and BAT earnings are recorded with Kropotlink switched off, then with Custom sites and All sites. Verify the next BAT payout separately.
-- A review of permissions, security and privacy before publication.
 
-### In development
+### Longer-term plans
 
 The following features are intended for subsequent releases.
 
@@ -246,7 +263,7 @@ node --test
 
 ## Licence
 
-Kropotlink is intended for release under the [GNU General Public License v3](https://www.gnu.org/licenses/gpl-3.0.html).
+Kropotlink is free software distributed under the [GNU General Public License v3](LICENSE).
 
 The bundled Terminus fonts are distributed under the [SIL Open Font License](fonts/OFL.txt).
 

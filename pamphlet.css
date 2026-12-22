@@ -367,21 +367,49 @@ footer p {
     border-color: var(--cream);
 }
 
-.popup .tools {
-    gap: 6px;
-    padding-top: 8px;
-}
+/* Mutual Aid */
 
-.popup .tools button {
-    padding: 5px 8px;
+.mutual-aid {
+    margin-top: 6px;
+    color: var(--cream);
     font-size: 16px;
 }
 
-.popup .tools button:disabled {
-    background: transparent;
-    color: var(--faded-cream);
-    border-color: var(--faded-cream);
-    font-weight: 400;
+.mutual-aid summary {
+    cursor: pointer;
+    font-weight: 700;
+}
+
+.mutual-aid summary:hover {
+    color: white;
+}
+
+.mutual-aid a {
+    display: inline-block;
+    margin: 8px 0;
+    color: var(--cream);
+}
+
+.mutual-aid a:hover {
+    color: white;
+}
+
+.mutual-aid img {
+    display: block;
+    margin: 8px auto;
+}
+
+.monero-address {
+    display: block;
+    width: 100%;
+    padding: 6px;
+    background: var(--charcoal);
+    color: var(--cream);
+    border: 1px solid var(--faded-cream);
+    font: 14px/1.2 monospace;
+    text-align: center;
+    resize: none;
+    overflow-wrap: anywhere;
 }
 
 .popup footer {
