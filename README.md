@@ -251,7 +251,9 @@ See [Rule sources and attribution](RULE-SOURCES.md) for the research and adoptio
 
 ## Development
 
-Kropotlink is also a learning exercise for me.
+Kropotlink is also a learning exercise for me. Having failed to persuade an AI to stop adding tracking parameters to my hyperlinks, I did at least manage to persuade one to help me learn JavaScript.
+
+I've had a fair bit of help from AI with the code, debugging, testing and some of the artwork.
 
 Suggestions, constructive criticism, bug reports and particularly good politically motivated JavaScript filenames are welcome.
 
