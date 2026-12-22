@@ -100,7 +100,7 @@ As you've probably noticed, I've stamped a bit of my own personality on this pro
 
 Kropotlink is available for Brave and Chrome as an unpacked browser extension.
 
-1. Download `Kropotlink-1.0.zip` from [GitHub Releases](https://github.com/thetasmanianheathen/kropotlink/releases).
+1. Download `Kropotlink-1.0.zip` from [GitHub Releases](https://github.com/kropotlink/kropotlink/releases).
 2. Extract the ZIP file somewhere you'd like to keep it.
 3. Open `brave://extensions` or `chrome://extensions`.
 4. Enable **Developer mode**.
@@ -146,7 +146,7 @@ An [exception](lists/exceptions.txt) tells Kropotlink to keep a particular param
 
 For example, `utm_source@example.org` would keep `utm_source` on links to `example.org`, wherever you found them. Other tracking parameters could still be removed from the same link.
 
-That example is commented out. There are currently no active exceptions in the bundled list.
+The example is disabled by default. Removing the `#` at the beginning of the line will enable it. There are currently no active exceptions in the bundled list.
 
 ## Privacy
 
