@@ -15,61 +15,65 @@ function encodedName(name) {
     }).join("");
 }
 
-// Build the three ways to remove one query parameter.
+// Build substitutions for global rules or one exact origin.
 function parameterSubstitutions(name, origin) {
-    // Keep regular expression syntax out of rule names.
-    if (typeof name !== "string" || !/^[a-z0-9_-]+$/i.test(name)) {
+    if (origin === undefined) return querySubstitutions(name);
+
+    let site;
+    try {
+        site = new URL(origin);
+    } catch {
         return [];
     }
 
-    let prefix = "";
-    let page = "[^?#]+";
-    let laterPage = page;
-
-    if (origin !== undefined) {
-        let site;
-
-        try {
-            site = new URL(origin);
-        } catch {
-            return [];
-        }
-
-        // Only accept an exact HTTP or HTTPS origin.
-        if (!["http:", "https:"].includes(site.protocol) ||
-            site.hostname.includes("*") || origin !== site.origin) {
-            return [];
-        }
-
-        // Keep the fixed origin outside the capture to save RE2 memory.
-        prefix = origin.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
-        const port = site.port ? "" : "(?::[0-9]+)?";
-        page = `${port}/[^?#]*`;
-
-        // A later field only needs a question mark before its ampersand.
-        laterPage = `${port}/[^#]*`;
+    if (!["http:", "https:"].includes(site.protocol) ||
+        site.hostname.includes("*") || origin !== site.origin) {
+        return [];
     }
 
-    const pair = `${encodedName(name)}(?:=[^&#]*)?`;
-    const keep = (origin ?? "") + "\\1";
+    return querySubstitutions(name, {
+        prefix: origin.replace(/[.*+?^${}()|[\]\\]/g, "\\$&"),
+        restore: origin,
+        path: site.port ? "/" : "(?::[0-9]+)?/"
+    });
+}
 
-    return [
-        // The only parameter.
-        {
-            regexFilter: `^${prefix}(${page})[?]${pair}$`,
-            regexSubstitution: keep
-        },
-        // The first of several.
-        {
-            regexFilter: `^${prefix}(${page}[?])${pair}&`,
-            regexSubstitution: keep
-        },
-        // A later parameter.
-        {
-            regexFilter: `^${prefix}(${laterPage}[?][^#]*)&${pair}(&|$)`,
-            regexSubstitution: keep + "\\2"
-        }
+function querySubstitutions(name, {
+    prefix = "", restore = prefix, path = "", splitCampaign = false
+} = {}) {
+    // Keep regular expression syntax out of rule names.
+    if (typeof name !== "string" || !/^[a-z0-9_-]+$/i.test(name)) return [];
+
+    const page = path ? path + "[^?#]*" : "[^?#]+";
+    const laterPage = path ? path + "[^#]*" : page;
+    const start = "^" + prefix + "(";
+    const query = start + laterPage + "[?][^#]*";
+    const value = "(?:=[^&#]*)?";
+    const pair = encodedName(name) + value;
+    const keep = restore + "\\1";
+
+    function redirect(regexFilter, regexSubstitution = keep) {
+        return { regexFilter, regexSubstitution };
+    }
+
+    // The only parameter, or the first of several.
+    const patterns = [
+        redirect(start + page + ")[?]" + pair + "$"),
+        redirect(start + page + "[?])" + pair + "&")
     ];
+
+    // A long port pushes the combined later-field expression over RE2's limit.
+    if (splitCampaign && name.toLowerCase() === "utm_campaign") {
+        const tail = encodedName("tm_campaign") + value;
+        patterns.push(
+            redirect(query + ")&u" + tail + "(&|$)", keep + "\\2"),
+            redirect(query + ")&%[57]5" + tail + "$"),
+            redirect(query + "&)%[57]5" + tail + "&")
+        );
+    } else {
+        patterns.push(redirect(query + ")&" + pair + "(&|$)", keep + "\\2"));
+    }
+    return patterns;
 }
 
 // Some papers must pass through the barricades untouched.
@@ -150,6 +154,11 @@ function buildNavigationRules(rules, settings) {
         const scope = origin === undefined
             ? {}
             : { requestDomains: [new URL(origin).hostname] };
+        addSubstitutions(patterns, scope, hasException ? origin : undefined);
+    }
+
+    function addSubstitutions(patterns, scope, origin) {
+        const hasException = origin !== undefined;
 
         // Sites with exceptions must clean only their permitted names.
         // Their guard must also stay on the exact site.
@@ -183,27 +192,92 @@ function buildNavigationRules(rules, settings) {
         }
     }
 
+    function sharedSubstitutions(name, site) {
+        return querySubstitutions(name, {
+            prefix: site.protocol + "//",
+            path: site.port ? `[^/]+:${site.port}/` : "",
+            splitCampaign: site.port.length >= 4
+        });
+    }
+
     function addCustomSites() {
+        const maxDepth = 8;
+        const hosts = new Set();
+        const groups = new Map();
+
         for (const pattern of origins) {
             let site;
-
             try {
                 site = new URL(pattern);
             } catch {
                 continue;
             }
 
-            if (!["http:", "https:"].includes(site.protocol)) continue;
-            if (site.hostname.includes("*")) continue;
-            if (pattern !== `${site.origin}/*`) continue;
+            const { protocol, hostname, port, origin } = site;
+            if (!["http:", "https:"].includes(protocol)) continue;
+            if (hostname.includes("*") || pattern !== origin + "/*") continue;
 
-            const parameters = rules.parametersFor(site.hostname);
+            const parameters = rules.parametersFor(hostname);
+            addRedirect(origin, parameters, 3, port ? null : hostname);
+            if (settings.includeFallbacks !== true) continue;
 
-            // Respect explicitly authorised non-standard ports.
-            const anyPortHost = site.port ? null : site.hostname;
+            hosts.add(hostname);
+            const depth = hostname.split(".").length;
+            const dnsName = /^(?:[a-z0-9-]+\.)+[a-z0-9-]+$/.test(hostname);
+            const ipv4 = /^\d+\.\d+\.\d+\.\d+$/.test(hostname);
+            if (!dnsName || ipv4 || depth > maxDepth) {
+                addFallbacks(parameters, origin);
+                continue;
+            }
 
-            addRedirect(site.origin, parameters, 3, anyPortHost);
-            addFallbacks(parameters, site.origin);
+            // Only share a name among sites with the same scheme and port.
+            for (const name of parameters) {
+                const key = JSON.stringify([protocol, port, depth, name]);
+                if (!groups.has(key)) {
+                    groups.set(key, { site, depth, name, domains: [] });
+                }
+                groups.get(key).domains.push(hostname);
+            }
+        }
+
+        // A listed child must follow its own permissions and exceptions.
+        const children = new Map();
+        for (const host of hosts) {
+            const labels = host.split(".");
+            for (let n = 2; n < labels.length && n <= maxDepth; n++) {
+                const parent = labels.slice(-n).join(".");
+                if (!hosts.has(parent)) continue;
+                if (!children.has(parent)) children.set(parent, []);
+                children.get(parent).push(host);
+            }
+        }
+
+        const scopes = new Map();
+        for (const { site, depth, name, domains } of groups.values()) {
+            if (domains.length === 1) {
+                addFallbacks([name], site.origin);
+                continue;
+            }
+
+            const patterns = sharedSubstitutions(name, site);
+            if (!patterns.length) continue;
+
+            const key = JSON.stringify(domains);
+            if (!scopes.has(key)) {
+                const scope = { requestDomains: domains };
+                const excluded = domains.flatMap(host => children.get(host) ?? []);
+                if (excluded.length) scope.excludedRequestDomains = excluded;
+
+                // requestDomains includes subdomains. Leave those and
+                // URLs containing credentials alone.
+                addRule(2, { type: "allow" }, {
+                    ...scope,
+                    regexFilter: `^https?://(?:[^/]*@|(?:[^./]*[.]){${depth}})`,
+                    isUrlFilterCaseSensitive: false
+                });
+                scopes.set(key, scope);
+            }
+            addSubstitutions(patterns, scopes.get(key));
         }
     }
 

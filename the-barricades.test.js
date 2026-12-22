@@ -1048,3 +1048,125 @@ test("Recover from two rejected expanded updates without a removal gap", async (
         addRules: expectedRules
     });
 });
+
+// Check the URL produced by one Custom sites fallback.
+// Ordinary bulk redirects are tested separately.
+function applyCustomFallback(generated, url) {
+    const host = new URL(url).hostname;
+    const covers = domain => host === domain || host.endsWith("." + domain);
+    const ordered = [...generated].sort((a, b) => b.priority - a.priority);
+
+    for (const { condition, action } of ordered) {
+        if (!condition.regexFilter) continue;
+        if (condition.requestDomains && !condition.requestDomains.some(covers)) continue;
+        if (condition.excludedRequestDomains?.some(covers)) continue;
+
+        const flags = condition.isUrlFilterCaseSensitive ? "" : "i";
+        const pattern = new RegExp(condition.regexFilter, flags);
+        if (!pattern.test(url)) continue;
+        if (action.type === "allow") return url;
+
+        const replacement = action.redirect.regexSubstitution.replaceAll("\\", "$");
+        return url.replace(pattern, replacement);
+    }
+
+    return url;
+}
+
+for (const [scheme, port] of [["https", 8443], ["http", 65535]]) {
+    test(`Keep neighbouring fields on ${scheme} port ${port}`, () => {
+        const sites = ["a.test", "b.test"].map(host => `${scheme}://${host}:${port}`);
+        const generated = previewSites(sites.map(site => site + "/*"));
+
+        for (const site of sites) {
+            const start = site + "/get?keep=1";
+            for (const field of ["UtM_campaign=x", "%75tm_campaign=x", "%55tm_campaign"]) {
+                for (const tail of ["", "&keep=2&next=/p?utm_campaign=inner"]) {
+                    const url = start + "&" + field + tail;
+                    assert.equal(applyCustomFallback(generated, url), start + tail, url);
+                }
+            }
+        }
+    });
+}
+
+test("Keep expanded cleaning for 100 individually authorised sites", async () => {
+    const origins = Array.from({ length: 100 }, (_, i) => `https://site${i}.test/*`);
+    const list = createRules("utm_source\nutm_medium\nutm_campaign\ngclid", "");
+    const dnr = fakeDynamicRules([]);
+    dnr.MAX_NUMBER_OF_REGEX_RULES = 1000;
+
+    await refreshNavigationRules(list, {
+        origins, exemptSites: [], includeFallbacks: true
+    }, dnr);
+
+    const installed = dnr.changes[0].addRules;
+    for (const origin of origins) {
+        const base = new URL("/get?keep=1", origin).href;
+        assert.equal(applyCustomFallback(installed, base + "&%75tm_campaign=x"), base);
+    }
+
+    const child = "https://sub.site99.test/get?keep=1&%75tm_campaign=x";
+    assert.equal(applyCustomFallback(installed, child), child);
+
+    // Four names in three positions, plus four protection rules.
+    assert.ok(installed.filter(r => r.condition.regexFilter).length <= 16);
+});
+
+test("Share campaign fallbacks only within the authorised port", () => {
+    const sites = ["a.test:8443", "b.test:8443", "c.test:65535", "d.test:65535"];
+    const generated = previewSites(sites.map(site => `https://${site}/*`));
+    const redirects = generated.filter(r => r.action.redirect?.regexSubstitution);
+    assert.ok(redirects.length > 0);
+    for (const rule of redirects) {
+        assert.equal(rule.condition.requestDomains.length, 2);
+    }
+
+    for (const host of ["a.test", "b.test", "c.test", "d.test"]) {
+        for (const port of [8443, 65535]) {
+            const site = `${host}:${port}`;
+            const base = `https://${site}/get?keep=1`;
+            const url = base + "&%75tm_campaign=a&UTM_CAMPAIGN=b&keep=2&%55tm_campaign=c";
+            let result = url;
+            for (let i = 0; i < 3; i++) result = applyCustomFallback(generated, result);
+            assert.equal(result, sites.includes(site) ? base + "&keep=2" : url, site);
+        }
+    }
+});
+
+test("Respect independent rules on authorised parent and child websites", () => {
+    const list = createRules(
+        "utm_campaign\ngclid\nsi@shop.a.test",
+        "utm_campaign@shop.a.test"
+    );
+
+    const origins = [
+        "https://a.test/*",
+        "https://b.test/*",
+        "https://shop.a.test/*",
+        "https://shop.b.test/*"
+    ];
+
+    const generated = previewSites(origins, list);
+
+    const cases = [
+        ["a.test", "%75tm_campaign", true],
+        ["b.test", "%75tm_campaign", true],
+        ["shop.a.test", "%75tm_campaign", false],
+        ["shop.b.test", "%75tm_campaign", true],
+        ["shop.a.test", "GCLID", true],
+        ["shop.a.test", "SI", true],
+        ["shop.b.test", "SI", false],
+        ["a.test", "SI", false],
+        ["other.a.test", "GCLID", false],
+        ["deep.shop.a.test", "GCLID", false]
+    ];
+
+    for (const [host, key, remove] of cases) {
+        const base = `https://${host}/get?keep=1`;
+        const url = `${base}&${key}=x&keep=2`;
+        const expected = remove ? base + "&keep=2" : url;
+
+        assert.equal(applyCustomFallback(generated, url), expected, url);
+    }
+});
