@@ -100,7 +100,7 @@ As you've probably noticed, I've stamped a bit of my own personality on this pro
 
 Kropotlink is available for Brave and Chrome as an unpacked browser extension.
 
-1. Download `Kropotlink-1.0.zip` from [GitHub Releases](https://github.com/kropotlink/kropotlink/releases).
+1. Download `Kropotlink-1.0.zip` from [GitHub Releases](https://github.com/thetasmanianheathen/kropotlink/releases).
 2. Extract the ZIP file somewhere you'd like to keep it.
 3. Open `brave://extensions` or `chrome://extensions`.
 4. Enable **Developer mode**.
